@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 528" width="176" height="176" role="img" aria-label="nex-navigator">
+<defs>
+  <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="rougher" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="12" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g stroke="#fdd556" stroke-opacity=".35" filter="url(#rougher)">
+    <path d="M173.9,94.5 A192,192 0 0 1 335.9,442.0 A192,192 0 0 1 211.1,79.4" stroke-width="46"/>
+    <path d="M357.0,171.0 L311.0,311.0 L171.0,357.0 L217.0,217.0 Z" stroke-width="40"/>
+  </g>
+  <g stroke="#fdd556" stroke-opacity=".6" filter="url(#rough)">
+    <path d="M230.1,72.0 A195,195 0 0 1 440.7,346.4 A195,195 0 0 1 95.1,361.5" stroke-width="38"/>
+  </g>
+  <g stroke="#fdd556" filter="url(#rough)">
+    <path d="M173.9,94.5 A192,192 0 0 1 335.9,442.0 A192,192 0 0 1 211.1,79.4" stroke-width="32"/>
+    <path d="M357.0,171.0 L311.0,311.0 L171.0,357.0 L217.0,217.0 Z" stroke-width="28"/>
+  </g>
+  <g stroke="#fbc737" filter="url(#rough)">
+    <path d="M356.0,104.7 A184,184 0 0 1 441.7,311.6 A184,184 0 0 1 264.0,448.0" stroke-width="6" stroke-dasharray="70 22 30 40"/>
+    <path d="M163.5,438.1 A201,201 0 0 1 66.1,229.1 A201,201 0 0 1 229.1,66.1" stroke-width="5" stroke-dasharray="50 30 90 20"/>
+    <path d="M357.0,171.0 L311.0,311.0 L171.0,357.0 L217.0,217.0 Z" stroke-width="5" stroke-dasharray="40 60 25 80" stroke-dashoffset="30"/>
+  </g>
+  <g stroke="#fee06e" filter="url(#rough)">
+    <path d="M94.3,166.0 A196,196 0 0 1 264.0,68.0 A196,196 0 0 1 433.7,166.0" stroke-width="7" stroke-dasharray="90 26 40 30"/>
+    <path d="M357.0,425.1 A186,186 0 0 1 215.9,443.7 A186,186 0 0 1 102.9,357.0" stroke-width="7" stroke-dasharray="60 20 30 50"/>
+    <path d="M357.0,171.0 L311.0,311.0 L171.0,357.0 L217.0,217.0 Z" stroke-width="6" stroke-dasharray="55 45 30 70"/>
+  </g>
+</g>
+</svg>

@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.3.1 (2026-12-23)
+
+- Ícone novo no padrão dos ícones de produto da nexNation: a bússola do Lucide pintada a pincel, na cor do nexStudio,
+  com fundo transparente (`icons/icon.svg`, gerado por `scripts/icons.py`). Em 16 e 32 px o traço é liso e mais
+  grosso, para continuar legível na barra do navegador.
+
 ## 0.3.0 (2026-12-23)
 
 - A entrada passa a ser **pelo nexStudio**, não pelo nexID: **Entrar** abre a página de entrada do nexStudio (login de
