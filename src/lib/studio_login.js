@@ -76,16 +76,17 @@ export class StudioLogin {
       throw new LoginError(`Não deu para falar com o nexStudio em ${this.studio}.`, String(err.message || err),
         "Confira a internet e o endereço do nexStudio nas configurações.", "SEM_CONEXAO");
     }
-    if (response.status === 404) {
+    const info = await response.json().catch(() => ({}));
+    // A nexStudio without these routes refuses them (403 for an undeclared route, or 404): no `contract` in the answer.
+    if (!response.ok || info.contract === undefined) {
       throw new LoginError("Este nexStudio ainda não aceita a entrada da extensão.",
-        `${this.studio}/api/extensao/info respondeu 404: a entrada da extensão ainda não foi publicada.`,
+        `${this.studio}/api/extensao/info respondeu ${response.status}: a entrada da extensão ainda não foi publicada.`,
         "Peça a quem cuida do nexStudio a entrada da extensão (docs/PEDIDO_PLATAFORMA.md). Enquanto isso, teste "
         + "com o Console Local nas configurações.", "ENTRADA_INDISPONIVEL");
     }
-    const info = await response.json().catch(() => ({}));
-    if (!response.ok || Number(info.contract) !== CONTRACT) {
+    if (Number(info.contract) !== CONTRACT) {
       throw new LoginError("Esta extensão não conversa com a versão do nexStudio.",
-        `Resposta ${response.status}, contrato ${info.contract ?? "desconhecido"} (a extensão usa ${CONTRACT}).`,
+        `O nexStudio usa o contrato de entrada ${info.contract}; a extensão usa ${CONTRACT}.`,
         "Atualize a extensão ou fale com quem cuida do nexStudio.", "CONTRATO_DIFERENTE");
     }
   }

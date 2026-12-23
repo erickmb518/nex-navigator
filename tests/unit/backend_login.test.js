@@ -109,6 +109,9 @@ test("sign-in refusals are actionable", async () => {
   const missing = new StudioLogin({ studioUrl: "https://e" }, { ...fakeStudio({ info: null }), fetch:
     fakeStudio({ info: null }).fetchImpl, storage: memoryStorage() });
   await assert.rejects(missing.login(), (e) => e.error.code === "ENTRADA_INDISPONIVEL");
+  const guarded = new StudioLogin({ studioUrl: "https://e" }, { storage: memoryStorage(), fetch: async () =>
+    json(403, { erro: { codigo: "SEM_PERMISSAO" }, detail: "Esta rota não declara a permissão que exige." }) });
+  await assert.rejects(guarded.login(), (e) => e.error.code === "ENTRADA_INDISPONIVEL" && /403/.test(e.error.why));
   const old = new StudioLogin({ studioUrl: "https://e" }, { fetch: fakeStudio({ info: { contract: 9 } }).fetchImpl,
     storage: memoryStorage() });
   await assert.rejects(old.login(), (e) => e.error.code === "CONTRATO_DIFERENTE");

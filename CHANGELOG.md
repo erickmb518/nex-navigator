@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.3.2 (2026-12-23)
+
+- Correção: o nexStudio sem a entrada da extensão responde 403 (rota não declarada), e o painel dizia "não conversa
+  com a versão do nexStudio". Agora diz que este nexStudio ainda não aceita a entrada da extensão.
+
 ## 0.3.1 (2026-12-23)
 
 - Ícone novo no padrão dos ícones de produto da nexNation: a bússola do Lucide pintada a pincel, na cor do nexStudio,
