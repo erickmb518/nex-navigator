@@ -1,0 +1,200 @@
+// src/lib/agent.js - The assistant loop of one person message: model -> tool -> result, until the model replies.
+//
+// No step limit. The loop stops when the model calls `reply`, when the person presses Stop, or when ten actions in a
+// row fail. Sensitive actions (src/lib/sensitive.js) wait for the person's approval in the panel; a refusal goes back
+// to the model as the tool result. The model call goes to the plugin (`browse_assist_turn`) through nexStudio, so the
+// AI key never reaches the browser. This module has no `chrome` dependency: the panel passes `browser` and `backend`.
+import { reason } from "./sensitive.js";
+
+export const STUCK_AFTER = 10;
+export const PART_SIZE = 12000;
+const READS_PAGE = new Set(["read_page", "navigate", "go_back", "click", "type_text", "select_option", "press_key",
+  "scroll", "wait"]);
+
+/** Join lines into parts of at most `size` characters, cutting only between lines (same as the plugin). */
+export function splitParts(lines, size = PART_SIZE) {
+  const parts = [];
+  let current = [];
+  let length = 0;
+  for (const line of lines) {
+    if (current.length && length + line.length + 1 > size) {
+      parts.push(current.join("\n"));
+      current = [];
+      length = 0;
+    }
+    current.push(line.slice(0, size));
+    length += line.length + 1;
+  }
+  parts.push(current.join("\n"));
+  return parts.length ? parts : [""];
+}
+
+/** The page as sent to the plugin: {url, title, text, part, parts}. */
+export function pageView(snap, part = 1) {
+  const parts = splitParts(snap.lines || []);
+  const index = Math.min(Math.max(1, part), parts.length);
+  return { url: snap.url, title: snap.title, text: parts[index - 1], part: index, parts: parts.length };
+}
+
+/** Short Portuguese description of a call, for the panel's step list (typed text is left out). */
+export function describeCall(call) {
+  const a = call.args || {};
+  const texts = {
+    read_page: "Ler a página", find_text: `Procurar "${a.query || ""}"`, scroll: "Rolar a página",
+    navigate: `Abrir ${a.url || ""}`, go_back: "Voltar", click: `Clicar em [${a.ref}]`,
+    type_text: `Escrever em [${a.ref}]`, select_option: `Escolher "${a.option || ""}" em [${a.ref}]`,
+    press_key: `Apertar ${a.key || ""}`, wait: "Esperar a página",
+  };
+  return texts[call.name] || call.name;
+}
+
+export class Agent {
+  /**
+   * @param {object} deps
+   *   browser: {snapshot(), act(action, args), describe(ref), navigate(url), back(), wait(seconds), overlay(on)}
+   *   backend: {turn(args)} -> plugin answer {ok, text, tool_calls, raw, usage} or {ok:false, error}
+   *   approve: async ({action, reason, label}) -> boolean
+   *   onEvent: ({type, ...}) -> void   (step, step_done, answer, error, stopped)
+   */
+  constructor(deps) {
+    this.deps = deps;
+    this.messages = [];
+    this.lastSnap = null;
+    this.stopRequested = false;
+    this.running = false;
+  }
+
+  stop() {
+    this.stopRequested = true;
+  }
+
+  /** Handle one message of the person. Returns when the model replied, failed, or the person stopped. */
+  async send(text, { mode, provider, model }) {
+    if (this.running) throw new Error("o assistente já está trabalhando");
+    this.running = true;
+    this.stopRequested = false;
+    const before = this.messages.length;
+    const { browser, backend, onEvent } = this.deps;
+    let failures = 0;
+    try {
+      const user = { role: "user", text };
+      try {
+        this.lastSnap = await browser.snapshot();
+        user.page = pageView(this.lastSnap);
+      } catch (err) {
+        user.text = `${text}\n\n(A página atual não pode ser lida: ${err.message})`;
+      }
+      this.messages.push(user);
+      const pageUrl = this.lastSnap ? this.lastSnap.url : "";
+      if (mode === "act") await browser.overlay(true).catch(() => {});
+      for (;;) {
+        const answer = await backend.turn({ messages: this.messages, provider, model, mode, page_url: pageUrl });
+        if (!answer || !answer.ok) {
+          this.messages.length = before; // the turn is undone, so the conversation stays valid for the next one
+          onEvent({ type: "error", error: (answer && answer.error) || { what: "O assistente não respondeu." } });
+          return;
+        }
+        const calls = answer.tool_calls || [];
+        this.messages.push({ role: "assistant", text: answer.text || "", tool_calls: calls, raw: answer.raw });
+        if (!calls.length) {
+          onEvent({ type: "answer", text: answer.text || "(sem resposta)" });
+          return;
+        }
+        const results = [];
+        let replied = null;
+        for (const call of calls) {
+          if (call.name === "reply") {
+            replied = String((call.args || {}).answer || answer.text || "");
+            results.push({ id: call.id, name: call.name, content: "Resposta entregue à pessoa." });
+            continue;
+          }
+          if (this.stopRequested) {
+            results.push({ id: call.id, name: call.name, content: "Não executado: a pessoa parou o assistente." });
+            continue;
+          }
+          onEvent({ type: "step", text: describeCall(call) });
+          const result = await this.run(call, mode);
+          failures = result.failed ? failures + 1 : 0;
+          onEvent({ type: "step_done", text: describeCall(call), ok: !result.failed, note: result.note || "" });
+          results.push({ id: call.id, name: call.name, ...(result.page ? { page: result.page } : {}),
+            ...(result.page ? {} : { content: result.content }) });
+        }
+        this.messages.push({ role: "tool", results });
+        if (replied !== null) {
+          onEvent({ type: "answer", text: replied });
+          return;
+        }
+        if (this.stopRequested) {
+          onEvent({ type: "stopped" });
+          return;
+        }
+        if (failures >= STUCK_AFTER) {
+          onEvent({ type: "error", error: { what: "O assistente parou depois de dez ações seguidas sem sucesso.",
+            fix: "Diga com outras palavras o que você quer, ou faça o passo difícil você mesmo e peça para continuar." } });
+          return;
+        }
+      }
+    } finally {
+      this.running = false;
+      await browser.overlay(false).catch(() => {});
+    }
+  }
+
+  /** Run one tool call; returns {content} or {page}, with `failed` and an optional `note` for the panel. */
+  async run(call, mode) {
+    const { browser, approve } = this.deps;
+    const a = call.args || {};
+    const ACT = ["click", "type_text", "select_option", "press_key", "wait"];
+    if (ACT.includes(call.name) && mode !== "act") {
+      return { content: "Recusado: o modo Perguntar só lê. Peça à pessoa para trocar para Agir.", failed: true };
+    }
+    try {
+      if (call.name === "read_page") {
+        if (a.part && this.lastSnap) return { page: pageView(this.lastSnap, a.part) };
+      } else if (call.name === "find_text") {
+        const query = String(a.query || "").toLowerCase();
+        const hits = (this.lastSnap ? this.lastSnap.lines : []).filter((l) => l.toLowerCase().includes(query));
+        return { content: hits.length ? hits.slice(0, 40).join("\n") : `Nada com "${a.query}" na última leitura.`,
+          failed: !hits.length };
+      } else if (call.name === "navigate") {
+        const url = String(a.url || "");
+        if (!/^https?:\/\//i.test(url)) return { content: "Recusado: só endereços http ou https.", failed: true };
+        await browser.navigate(url);
+      } else if (call.name === "go_back") {
+        await browser.back();
+      } else if (call.name === "wait") {
+        await browser.wait(Math.min(Math.max(Number(a.seconds) || 1, 1), 10));
+      } else if (["click", "type_text", "select_option", "press_key", "scroll"].includes(call.name)) {
+        const refused = await this.check(call);
+        if (refused) return refused;
+        const done = await browser.act(call.name, a);
+        if (!done.ok) return { content: `Falhou: ${done.message}`, failed: true };
+      } else {
+        return { content: `Ferramenta desconhecida: ${call.name}`, failed: true };
+      }
+      if (READS_PAGE.has(call.name)) {
+        this.lastSnap = await browser.snapshot();
+        return { page: pageView(this.lastSnap) };
+      }
+      return { content: "Feito." };
+    } catch (err) {
+      return { content: `Falhou: ${err.message}`, failed: true };
+    }
+  }
+
+  /** Ask the person before a sensitive action; returns the refusal result, or null when it may run. */
+  async check(call) {
+    const a = call.args || {};
+    if (call.name === "scroll" || call.name === "select_option") return null;
+    if (call.name === "press_key" && a.key !== "Enter") return null;
+    const element = await this.deps.browser.describe(call.name === "press_key" ? 0 : a.ref);
+    if (!element) return null;
+    const why = reason(call.name, element, Boolean(a.submit));
+    if (!why) return null;
+    const approved = await this.deps.approve({ action: call.name, reason: why, label: describeCall(call),
+      text: call.name === "type_text" && !element.password && !element.payment ? String(a.text || "") : "" });
+    if (approved) return null;
+    return { content: `Recusado pela pessoa: ${why}. Não tente de novo nem contorne; pergunte o que ela quer fazer.`,
+      note: "recusado" };
+  }
+}

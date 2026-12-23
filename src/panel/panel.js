@@ -1,0 +1,228 @@
+// src/panel/panel.js - The side panel: one conversation per tab, the agent loop, sign-in and settings.
+//
+// The panel works on the active tab of its window (or the tab in ?tab=<id>, used by the automated tests). The
+// conversation of each tab is kept in chrome.storage.session, so closing and reopening the panel keeps it; it is
+// gone when the browser closes. Only one tab is worked on at a time.
+import { Agent } from "../lib/agent.js";
+import { BackendError, callTurn } from "../lib/backend.js";
+import { TabBrowser } from "../lib/browser.js";
+import { LoginError, NexId } from "../lib/nexid.js";
+import { KEY_NAMES, loadKeys, loadSettings, saveKeys, saveSettings } from "../lib/settings.js";
+import { drawAccount, drawChat, setMode, setRunning } from "./view.js";
+
+const $ = (id) => document.getElementById(id);
+const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
+const chats = new Map(); // tabId -> {agent, items}
+let settings = await loadSettings();
+let nexid = new NexId(settings);
+let currentTab = null;
+let runningTab = null;
+let pending = null;
+
+async function activeTab() {
+  if (pinnedTab) return pinnedTab;
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tab ? tab.id : null;
+}
+
+async function chatOf(tabId) {
+  if (chats.has(tabId)) return chats.get(tabId);
+  const stored = (await chrome.storage.session.get(`chat:${tabId}`))[`chat:${tabId}`] || {};
+  const chat = { items: stored.items || [], agent: null };
+  chat.agent = makeAgent(tabId, chat);
+  chat.agent.messages = stored.messages || [];
+  chats.set(tabId, chat);
+  return chat;
+}
+
+function persist(tabId, chat) {
+  chrome.storage.session.set({ [`chat:${tabId}`]: { items: chat.items, messages: chat.agent.messages } })
+    .catch(() => {});
+}
+
+function redraw() {
+  const chat = chats.get(currentTab);
+  drawChat(chat ? chat.items : [], pending && pending.tabId === currentTab ? pending : null,
+    runningTab !== null && runningTab === currentTab);
+  setRunning(runningTab !== null, runningTab !== null && runningTab !== currentTab);
+}
+
+function makeAgent(tabId, chat) {
+  const lastSteps = () => {
+    const last = chat.items[chat.items.length - 1];
+    if (last && last.kind === "steps") return last;
+    const fresh = { kind: "steps", steps: [] };
+    chat.items.push(fresh);
+    return fresh;
+  };
+  return new Agent({
+    browser: new TabBrowser(tabId),
+    backend: { turn: (args) => turn(args) },
+    approve: (request) => new Promise((resolve) => {
+      pending = { ...request, tabId, resolve: (ok) => { pending = null; resolve(ok); redraw(); } };
+      redraw();
+    }),
+    onEvent: (event) => {
+      if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
+      if (event.type === "step_done") {
+        const steps = lastSteps().steps;
+        steps[steps.length - 1] = { text: event.text, ok: event.ok, note: event.note };
+      }
+      if (event.type === "answer") chat.items.push({ kind: "bot", text: event.text });
+      if (event.type === "error") chat.items.push({ kind: "error", error: event.error });
+      if (event.type === "stopped") chat.items.push({ kind: "note", text: "Você parou o assistente." });
+      persist(tabId, chat);
+      if (tabId === currentTab) redraw();
+    },
+  });
+}
+
+async function turn(args) {
+  try {
+    return await callTurn(settings, args, { token: () => nexid.accessToken(), keys: await testKeys() });
+  } catch (err) {
+    if (err instanceof BackendError || err instanceof LoginError) {
+      if (err instanceof LoginError || err.status === 401) await refreshAccount();
+      return { ok: false, error: err.error };
+    }
+    return { ok: false, error: { what: "Falha inesperada no painel.", why: String(err.message || err) } };
+  }
+}
+
+async function testKeys() {
+  const keys = await loadKeys();
+  return { [KEY_NAMES[settings.provider]]: keys[settings.provider] || "" };
+}
+
+async function send() {
+  const text = $("input").value.trim();
+  if (!text || runningTab !== null || currentTab === null) return;
+  if (settings.server === "studio" && !(await nexid.session())) {
+    const chat = await chatOf(currentTab);
+    chat.items.push({ kind: "error", error: { what: "Entre com a sua conta nexNation para usar o assistente.",
+      fix: "Clique em Entrar, no alto do painel." } });
+    redraw();
+    return;
+  }
+  const tabId = currentTab;
+  const chat = await chatOf(tabId);
+  $("input").value = "";
+  chat.items.push({ kind: "user", text });
+  runningTab = tabId;
+  redraw();
+  try {
+    await chat.agent.send(text, { mode: settings.mode, provider: settings.provider, model: settings.model });
+  } catch (err) {
+    chat.items.push({ kind: "error", error: { what: "O assistente parou.", why: String(err.message || err) } });
+  } finally {
+    runningTab = null;
+    persist(tabId, chat);
+    redraw();
+  }
+}
+
+async function refreshAccount() {
+  const session = settings.server === "studio" ? await nexid.session() : null;
+  drawAccount(settings, session, {
+    login: async () => {
+      try {
+        await nexid.login();
+      } catch (err) {
+        const chat = await chatOf(currentTab);
+        chat.items.push({ kind: "error", error: err.error || { what: "A entrada falhou.", why: String(err) } });
+        redraw();
+      }
+      refreshAccount();
+    },
+    logout: async () => {
+      await nexid.logout();
+      refreshAccount();
+    },
+  });
+}
+
+async function showTab(tabId) {
+  currentTab = tabId;
+  if (tabId !== null) await chatOf(tabId);
+  redraw();
+}
+
+function openSettings() {
+  for (const k of ["server", "studioUrl", "issuer", "clientId", "consoleUrl", "provider", "model"]) $(k).value = settings[k];
+  loadKeys().then((keys) => { $("testKey").value = keys[settings.provider] || ""; });
+  toggleServer();
+  $("redirectInfo").textContent = `Endereço de retorno desta extensão: ${chrome.identity.getRedirectURL()}`;
+  $("settings").hidden = false;
+  $("server").focus();
+}
+
+function toggleServer() {
+  $("studioFields").hidden = $("server").value !== "studio";
+  $("localFields").hidden = $("server").value !== "local";
+}
+
+async function saveSettingsForm() {
+  const next = { ...settings };
+  for (const k of ["server", "studioUrl", "issuer", "clientId", "consoleUrl", "provider", "model"]) next[k] = $(k).value.trim();
+  if (next.issuer !== settings.issuer || next.clientId !== settings.clientId) await nexid.logout();
+  settings = await saveSettings(next);
+  nexid = new NexId(settings);
+  const keys = await loadKeys();
+  keys[settings.provider] = $("testKey").value.trim();
+  await saveKeys(keys);
+  $("settings").hidden = true;
+  refreshAccount();
+}
+
+$("send").addEventListener("click", send);
+$("input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    send();
+  }
+});
+$("stop").addEventListener("click", () => {
+  const chat = chats.get(runningTab);
+  if (chat) chat.agent.stop();
+  if (pending) pending.resolve(false);
+});
+$("newChat").addEventListener("click", async () => {
+  if (currentTab === null || runningTab === currentTab) return;
+  chats.delete(currentTab);
+  await chrome.storage.session.remove(`chat:${currentTab}`);
+  await showTab(currentTab);
+});
+for (const button of document.querySelectorAll("#modeGroup [role=radio]")) {
+  button.addEventListener("click", async () => {
+    settings = await saveSettings({ ...settings, mode: button.dataset.mode });
+    setMode(settings.mode);
+  });
+}
+$("modeGroup").addEventListener("keydown", (event) => {
+  if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  const next = settings.mode === "ask" ? "act" : "ask";
+  document.querySelector(`#modeGroup [data-mode=${next}]`).click();
+  document.querySelector(`#modeGroup [data-mode=${next}]`).focus();
+});
+$("openSettings").addEventListener("click", openSettings);
+$("closeSettings").addEventListener("click", () => { $("settings").hidden = true; });
+$("saveSettings").addEventListener("click", saveSettingsForm);
+$("server").addEventListener("change", toggleServer);
+$("provider").addEventListener("change", async () => {
+  $("testKey").value = (await loadKeys())[$("provider").value] || "";
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("settings").hidden) $("settings").hidden = true;
+});
+
+if (!pinnedTab) {
+  chrome.tabs.onActivated.addListener(({ tabId }) => showTab(tabId));
+}
+chrome.tabs.onRemoved.addListener((tabId) => {
+  chats.delete(tabId);
+  chrome.storage.session.remove(`chat:${tabId}`).catch(() => {});
+});
+
+setMode(settings.mode);
+refreshAccount();
+showTab(await activeTab());

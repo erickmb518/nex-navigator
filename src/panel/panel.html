@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navegação Auxiliada</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="../../icons/icon32.png" alt="" width="20" height="20"><span>Navegação Auxiliada</span></div>
+  <div class="top__actions">
+    <button class="icon-btn" id="newChat" title="Nova conversa" aria-label="Nova conversa"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+    <button class="icon-btn" id="openSettings" title="Configurações" aria-label="Configurações"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
+</header>
+
+<section class="account" id="account" aria-live="polite"></section>
+
+<div class="bar">
+  <div class="segmented" role="radiogroup" aria-label="Modo" id="modeGroup">
+    <button role="radio" data-mode="ask" aria-checked="true">Perguntar</button>
+    <button role="radio" data-mode="act" aria-checked="false">Agir</button>
+  </div>
+  <span class="hint" id="tabInfo"></span>
+</div>
+
+<main class="chat" id="chat" aria-live="polite">
+  <div class="empty" id="empty">
+    <p class="empty__title">Como posso ajudar com esta página?</p>
+    <p>No modo <strong>Perguntar</strong> eu só leio a página. No modo <strong>Agir</strong> eu clico, escrevo e
+      navego na sua aba; compras, envios e exclusões esperam a sua aprovação.</p>
+  </div>
+</main>
+
+<footer class="composer">
+  <textarea id="input" rows="2" placeholder="Pergunte ou peça algo sobre esta página…" aria-label="Mensagem"></textarea>
+  <button class="btn btn--primary" id="send">Enviar</button>
+  <button class="btn btn--danger" id="stop" hidden>Parar</button>
+</footer>
+
+<div class="sheet" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="sheet__body">
+    <h2 id="settingsTitle">Configurações</h2>
+    <label class="field__label" for="server">Servidor</label>
+    <select id="server">
+      <option value="studio">nexStudio</option>
+      <option value="local">Console Local</option>
+    </select>
+    <div id="studioFields">
+      <label class="field__label" for="studioUrl">Endereço do nexStudio</label>
+      <input id="studioUrl" type="url">
+      <label class="field__label" for="issuer">Endereço do nexID</label>
+      <input id="issuer" type="url">
+      <label class="field__label" for="clientId">Cliente no nexID</label>
+      <input id="clientId">
+      <p class="hint">A sua chave de IA fica no nexStudio (Habilidades &gt; Navegação Auxiliada &gt; Minha Chave) e
+        nunca vem para o navegador.</p>
+    </div>
+    <div id="localFields" hidden>
+      <label class="field__label" for="consoleUrl">Endereço do Console</label>
+      <input id="consoleUrl" type="url">
+      <label class="field__label" for="testKey">Chave de Teste</label>
+      <input id="testKey" type="password" autocomplete="off">
+      <p class="hint">Só para o console local do plugin. Fica na memória do navegador e some quando ele fecha.</p>
+    </div>
+    <label class="field__label" for="provider">Fornecedor IA</label>
+    <select id="provider">
+      <option value="gemini">Gemini</option>
+      <option value="openai">OpenAI</option>
+      <option value="anthropic">Claude</option>
+    </select>
+    <label class="field__label" for="model">Modelo</label>
+    <input id="model" placeholder="Padrão do fornecedor">
+    <p class="hint" id="redirectInfo"></p>
+    <div class="sheet__actions">
+      <button class="btn" id="closeSettings">Cancelar</button>
+      <button class="btn btn--primary" id="saveSettings">Salvar</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

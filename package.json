@@ -1,0 +1,12 @@
+{
+  "name": "nex-navigator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Extensão de navegador Navegação Auxiliada (nexNation): assistente no painel lateral.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test tests/unit/",
+    "zip": "bash scripts/empacotar.sh"
+  }
+}

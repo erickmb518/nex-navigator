@@ -1,0 +1,66 @@
+# Navegação Auxiliada (extensão nex-navigator)
+
+Assistente de navegação da nexNation para **Chrome e Edge**: um painel ao lado da página que conversa sobre a aba
+aberta e age nela, com os seus logins. No modo **Perguntar** ele só lê; no modo **Agir** ele clica, escreve e navega,
+e compras, envios, exclusões, senhas e cartões esperam a sua aprovação num cartão **Aprovar / Recusar**. Não há limite
+de passos: ele trabalha até responder, até você apertar **Parar** ou até dez ações seguidas falharem.
+
+A IA não roda na extensão. A cada passo o painel chama a habilidade **Navegação Auxiliada** do nexStudio
+(`browse_assist_turn`, plugin `erickmb518/skill-navigator`) com a sua conta nexNation. O nexStudio usa a **sua chave**
+de IA cadastrada lá (Gemini, OpenAI ou Claude), e a chave nunca chega ao navegador.
+
+## Instalar (sem loja)
+
+1. Baixe este repositório (Code > Download ZIP, ou `git clone`) e descompacte.
+2. Abra `chrome://extensions` (no Edge, `edge://extensions`) e ligue o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** e escolha a pasta do repositório (a que tem o `manifest.json`).
+4. Fixe o ícone da bússola na barra e clique nele: o painel abre ao lado.
+
+Para atualizar, baixe de novo e clique em **Recarregar** no cartão da extensão.
+
+## Usar com o nexStudio
+
+1. No painel, clique em **Entrar** e entre com a sua conta nexNation.
+2. No nexStudio, abra Habilidades > Navegação Auxiliada > **Minha Chave** e cadastre a chave do fornecedor escolhido
+   nas configurações do painel (Gemini por padrão).
+
+Isso depende de três coisas da plataforma, descritas em `docs/PEDIDO_PLATAFORMA.md`: o cliente da extensão no nexID,
+a habilidade na versão 0.2.0 e (para o custo aparecer) o registro de uso na rota de ferramentas.
+
+## Testar sem o nexStudio (console local)
+
+1. No repositório do plugin (`skill-navigator`), rode `bash dev/rodar_local.sh` (console em `http://127.0.0.1:8792`).
+2. No painel, abra **Configurações**, escolha **Console Local** e cole uma **Chave de Teste** do fornecedor. Ela fica
+   só na memória do navegador e some quando ele fecha.
+
+## Desenvolvimento
+
+```bash
+npm test                                   # testes unitários (Node 20, sem dependências)
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q tests/e2e    # o painel num Chromium de verdade, com loja e modelo simulados
+bash scripts/empacotar.sh                  # zip só com o que a extensão usa (dist/)
+```
+
+O teste de ponta a ponta usa o Chromium completo do Playwright (`playwright install chromium`). Em máquinas sem as
+bibliotecas do sistema, aponte pastas extras em `BROWSER_EXTRA_LIBS` (separadas por `:`). Com `NAV_CONSOLE_URL` ele
+também confere a cadeia extensão → console → plugin.
+
+| Pasta | O que é |
+|---|---|
+| `manifest.json` | Manifest V3; `key` fixa o identificador da extensão (endereço de retorno do login). |
+| `src/panel/` | O painel lateral (conversa, cartões de aprovação, conta, configurações). |
+| `src/lib/agent.js` | O laço do agente (sem dependência do Chrome, testado no Node). |
+| `src/lib/page.js` | Funções injetadas na aba: leitura com números de elemento, descrição e ações. |
+| `src/lib/sensitive.js` | Regra das ações que pedem aprovação (a mesma do plugin). |
+| `src/lib/backend.js` | Chamada da ferramenta no nexStudio ou no console local. |
+| `src/lib/nexid.js` | Entrada pelo nexID (OIDC, PKCE S256, renovação). |
+
+## Limites conhecidos
+
+- Os cliques e teclas são eventos de página, não do teclado real: alguns sites ignoram esses eventos.
+- Páginas internas do navegador (`chrome://`), a loja de extensões e o leitor de PDF não podem ser lidos.
+- Um trabalho por vez: enquanto o assistente age numa aba, as outras esperam.
+- A conversa de cada aba fica na memória do navegador e some quando ele fecha.
+
+Avisos de terceiros em `NOTICE.md`.
