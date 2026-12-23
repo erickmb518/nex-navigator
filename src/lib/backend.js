@@ -1,7 +1,7 @@
 // src/lib/backend.js - The model call of each step: the plugin tool `browse_assist_turn` through nexStudio.
 //
-// nexStudio route: POST {base}/api/skills/assisted-browsing/tools/browse_assist_turn with the person's nexID access
-// token as Bearer; nexStudio adds the person's AI key (Minha Chave of the skill) and calls the plugin. The key never
+// nexStudio route: POST {base}/api/skills/assisted-browsing/tools/browse_assist_turn with the extension credential
+// (`nxe_...`, docs/CONTRATO_ENTRADA.md) as Bearer; nexStudio adds the person's AI key (Minha Chave of the skill) and calls the plugin. The key never
 // reaches the browser. In local mode the same route is answered by the plugin's test console (dev/console.py), with
 // test keys sent in X-Console-Keys (kept only in session memory).
 export const SKILL_ID = "assisted-browsing";
@@ -22,7 +22,7 @@ export function refusal(status, body) {
   const code = (erro && erro.codigo) || (detail && typeof detail === "object" && detail.code) || "";
   const message = (erro && erro.mensagem) || (typeof detail === "string" ? detail : detail && detail.message) || "";
   if (status === 401) {
-    return { code: code || "NAO_AUTENTICADO", what: "A sua entrada na nexNation não vale mais.",
+    return { code: code || "NAO_AUTENTICADO", what: "A sua entrada no nexStudio não vale mais.",
       why: message || "O nexStudio recusou o acesso.", fix: "Clique em Entrar de novo." };
   }
   if (status === 403) {
@@ -45,7 +45,7 @@ export function refusal(status, body) {
 }
 
 /**
- * Call the tool. `auth.token()` gives the nexID access token (nexStudio mode); `auth.keys` the test keys (local).
+ * Call the tool. `auth.token()` gives the extension credential (nexStudio mode); `auth.keys` the test keys (local).
  * Returns the plugin's answer ({ok, ...}); throws BackendError when nexStudio refuses or is unreachable.
  */
 export async function callTurn(settings, args, auth, fetchImpl = fetch) {

@@ -5,8 +5,6 @@
 export const DEFAULTS = {
   server: "studio",
   studioUrl: "https://estudio.cbrpromotora.com",
-  issuer: "https://id.nexnation.ai",
-  clientId: "nex-navigator",
   consoleUrl: "http://127.0.0.1:8792",
   provider: "gemini",
   model: "",

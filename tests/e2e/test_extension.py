@@ -8,12 +8,15 @@ with ``?tab=<id>`` pinning the shop's tab.
 
     .venv/bin/python -m pytest -q tests/e2e
 """
+import base64
+import hashlib
 import json
 import os
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlencode, urlparse
 
 import pytest
 from playwright.sync_api import sync_playwright
@@ -53,6 +56,9 @@ class Backend:
 
     def __init__(self) -> None:
         self.requests = []
+        self.codes = {}  # one-time code -> code_challenge (simulated nexStudio sign-in, docs/CONTRATO_ENTRADA.md)
+        self.tokens = set()
+        self.revoked = set()
 
     def answer(self, args):
         messages = args["messages"]
@@ -107,8 +113,52 @@ def env(tmp_path):
             pass
 
     class Api(BaseHTTPRequestHandler):
+        def reply(self, status, body, kind="application/json", headers=None):
+            raw = body if isinstance(body, bytes) else json.dumps(body).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", kind)
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):  # noqa: N802
+            url = urlparse(self.path)
+            q = {k: v[0] for k, v in parse_qs(url.query).items()}
+            if url.path == "/api/extensao/info":
+                return self.reply(200, {"contract": 1})
+            if url.path == "/api/extensao/entrar":
+                assert q["redirect_uri"].endswith(f"{EXTENSION_ID}.chromiumapp.org/")
+                assert q["code_challenge_method"] == "S256"
+                allow = "/api/extensao/permitir?" + urlencode(q)
+                page = (f"<title>Permitir</title><h1>Navegação Auxiliada</h1><p>Ana (cbr)</p>"
+                        f"<a id='permitir' href='{allow}'>Permitir</a>").encode()
+                return self.reply(200, page, "text/html; charset=utf-8")
+            if url.path == "/api/extensao/permitir":
+                code = f"c{len(backend.codes)}"
+                backend.codes[code] = q["code_challenge"]
+                back = q["redirect_uri"] + "?" + urlencode({"code": code, "state": q["state"]})
+                return self.reply(302, b"", headers={"Location": back})
+            return self.reply(404, {})
+
         def do_POST(self):  # noqa: N802
-            data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            data = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            auth = self.headers.get("Authorization", "")
+            if self.path == "/api/extensao/token":
+                challenge = backend.codes.pop(data.get("code"), None)
+                digest = base64.urlsafe_b64encode(hashlib.sha256(data.get("code_verifier", "").encode()).digest())
+                if not challenge or digest.decode().rstrip("=") != challenge:
+                    return self.reply(400, {"erro": {"codigo": "CODIGO_INVALIDO", "mensagem": "código inválido"}})
+                token = f"nxe_{len(backend.tokens) + 1}"
+                backend.tokens.add(token)
+                return self.reply(200, {"access_token": token, "token_type": "Bearer", "expires_in": 3600,
+                                        "refresh_token": "r1", "person": {"name": "Ana", "email": "ana@x.test",
+                                                                          "tenant": "cbr"}})
+            if self.path == "/api/extensao/sair":
+                backend.revoked.add(auth.removeprefix("Bearer "))
+                return self.reply(200, {})
+            if auth and auth.removeprefix("Bearer ") not in backend.tokens - backend.revoked:
+                return self.reply(401, {"erro": {"codigo": "TOKEN_INVALIDO", "mensagem": "credencial revogada"}})
             backend.requests.append({"path": self.path, "headers": dict(self.headers), "body": data})
             result = backend.answer(data["arguments"])
             body = json.dumps({"tool": "browse_assist_turn", "scope": "read", "result": result}).encode()
@@ -146,7 +196,7 @@ def env(tmp_path):
         panel.fill("#testKey", "k-teste")
         panel.click("#saveSettings")
         panel.click("#modeGroup [data-mode=act]")
-        yield panel, shop_page, backend
+        yield panel, shop_page, backend, context, api_url
         context.close()
     shop.shutdown()
     api.shutdown()
@@ -158,7 +208,7 @@ def ask(panel, text):
 
 
 def test_buy_waits_for_approval_and_runs_on_the_persons_tab(env) -> None:
-    panel, shop, backend = env
+    panel, shop, backend = env[:3]
     ask(panel, "Compre a caneca")
     card = panel.locator("[role=alertdialog]")
     card.wait_for(timeout=15000)
@@ -188,7 +238,7 @@ def test_buy_waits_for_approval_and_runs_on_the_persons_tab(env) -> None:
 
 
 def test_refused_action_does_not_run(env) -> None:
-    panel, shop, backend = env
+    panel, shop, backend = env[:3]
     ask(panel, "Compre a caneca")
     panel.locator("[role=alertdialog] [data-approval=no]").click(timeout=15000)
     panel.locator(".msg--bot", has_text="Recusado").wait_for(timeout=15000)
@@ -197,7 +247,7 @@ def test_refused_action_does_not_run(env) -> None:
 
 
 def test_aim_mode_points_and_answer_chips_highlight(env) -> None:
-    panel, shop, backend = env
+    panel, shop, backend = env[:3]
     shop.goto(shop.url.rstrip("/") + "/produto")
     panel.click("#modeGroup [data-mode=ask]")
     panel.click("#aim")
@@ -230,7 +280,7 @@ def test_aim_mode_points_and_answer_chips_highlight(env) -> None:
 
 
 def test_aim_mode_escape_cancels(env) -> None:
-    panel, shop, _ = env
+    panel, shop, _ = env[:3]
     panel.click("#aim")
     shop.locator("#nex-navigator-aim").wait_for(state="attached", timeout=10000)
     shop.keyboard.press("Escape")
@@ -242,7 +292,7 @@ def test_aim_mode_escape_cancels(env) -> None:
 @pytest.mark.skipif(not os.environ.get("NAV_CONSOLE_URL"), reason="defina NAV_CONSOLE_URL com o console do plugin")
 def test_real_plugin_console_reports_missing_key(env, tmp_path) -> None:
     """Extension -> plugin console -> plugin, with no AI key: the panel shows the plugin's actionable error."""
-    panel, _, _ = env
+    panel, _, _ = env[:3]
     panel.click("#openSettings")
     panel.fill("#consoleUrl", os.environ["NAV_CONSOLE_URL"])
     panel.fill("#testKey", "")
@@ -256,3 +306,27 @@ def test_real_plugin_console_reports_missing_key(env, tmp_path) -> None:
     if shots:
         panel.set_viewport_size({"width": 400, "height": 700})
         panel.screenshot(path=str(Path(shots) / "painel_erro.png"))
+
+
+def test_sign_in_through_nexstudio_and_use_the_credential(env) -> None:
+    """Entrar opens the nexStudio page in Chrome's sign-in window; the credential then goes as Bearer, never a key."""
+    panel, shop, backend, context, api_url = env
+    panel.click("#openSettings")
+    panel.select_option("#server", "studio")
+    panel.fill("#studioUrl", api_url)
+    panel.click("#saveSettings")
+    panel.locator("#login").wait_for(timeout=5000)
+    with context.expect_page(timeout=15000) as popup_info:
+        panel.click("#login")
+    popup = popup_info.value
+    popup.locator("#permitir").click(timeout=10000)
+    panel.locator(".account__who", has_text="Ana · cbr").wait_for(timeout=15000)
+    ask(panel, "Compre a caneca")
+    panel.locator("[role=alertdialog] [data-approval=no]").click(timeout=15000)
+    panel.locator(".msg--bot", has_text="Recusado").wait_for(timeout=15000)
+    headers = backend.requests[0]["headers"]
+    assert headers["Authorization"] == "Bearer nxe_1"
+    assert "X-Console-Keys" not in headers
+    panel.click(".account button")  # Sair
+    panel.locator("#login").wait_for(timeout=5000)
+    assert backend.revoked == {"nxe_1"}

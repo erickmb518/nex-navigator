@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.3.0 (2026-12-23)
+
+- A entrada passa a ser **pelo nexStudio**, não pelo nexID: **Entrar** abre a página de entrada do nexStudio (login de
+  sempre e **Permitir**), que devolve uma credencial própria, curta e restrita ao assistente (contrato em
+  `docs/CONTRATO_ENTRADA.md`). Saiu a configuração do nexID; **Sair** revoga a credencial no nexStudio.
+- Enquanto o nexStudio não publicar a entrada, o painel diz isso em vez do aviso genérico do navegador.
+
 ## 0.2.0 (2026-12-23)
 
 As ferramentas de visualização da página do Coach (contrato do widget do nexStudio), no painel:

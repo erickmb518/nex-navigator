@@ -161,7 +161,7 @@ export function drawAccount(settings, session, handlers) {
     box.appendChild(out);
     return;
   }
-  box.appendChild(el("span", "account__who", "Entre com a sua conta nexNation."));
+  box.appendChild(el("span", "account__who", "Entre pelo nexStudio para usar o assistente."));
   const login = el("button", "btn btn--primary btn--sm", "Entrar");
   login.id = "login";
   login.addEventListener("click", handlers.login);

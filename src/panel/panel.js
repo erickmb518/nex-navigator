@@ -6,7 +6,7 @@
 import { Agent } from "../lib/agent.js";
 import { BackendError, callTurn } from "../lib/backend.js";
 import { TabBrowser } from "../lib/browser.js";
-import { LoginError, NexId } from "../lib/nexid.js";
+import { LoginError, StudioLogin } from "../lib/studio_login.js";
 import { KEY_NAMES, loadKeys, loadSettings, saveKeys, saveSettings } from "../lib/settings.js";
 import { drawAccount, drawChat, drawPointed, setAiming, setMode, setRunning } from "./view.js";
 import { MAX_POINTED } from "../lib/agent.js";
@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
 const chats = new Map(); // tabId -> {agent, items}
 let settings = await loadSettings();
-let nexid = new NexId(settings);
+let login = new StudioLogin(settings);
 let currentTab = null;
 let runningTab = null;
 let pending = null;
@@ -126,9 +126,10 @@ function makeAgent(tabId, chat) {
 
 async function turn(args) {
   try {
-    return await callTurn(settings, args, { token: () => nexid.accessToken(), keys: await testKeys() });
+    return await callTurn(settings, args, { token: () => login.accessToken(), keys: await testKeys() });
   } catch (err) {
     if (err instanceof BackendError || err instanceof LoginError) {
+      if (err.status === 401) await login.forget(); // revoked or expired in nexStudio: sign in again
       if (err instanceof LoginError || err.status === 401) await refreshAccount();
       return { ok: false, error: err.error };
     }
@@ -144,9 +145,9 @@ async function testKeys() {
 async function send() {
   const text = $("input").value.trim();
   if (!text || runningTab !== null || currentTab === null) return;
-  if (settings.server === "studio" && !(await nexid.session())) {
+  if (settings.server === "studio" && !(await login.session())) {
     const chat = await chatOf(currentTab);
-    chat.items.push({ kind: "error", error: { what: "Entre com a sua conta nexNation para usar o assistente.",
+    chat.items.push({ kind: "error", error: { what: "Entre pelo nexStudio para usar o assistente.",
       fix: "Clique em Entrar, no alto do painel." } });
     redraw();
     return;
@@ -171,11 +172,11 @@ async function send() {
 }
 
 async function refreshAccount() {
-  const session = settings.server === "studio" ? await nexid.session() : null;
+  const session = settings.server === "studio" ? await login.session() : null;
   drawAccount(settings, session, {
     login: async () => {
       try {
-        await nexid.login();
+        await login.login();
       } catch (err) {
         const chat = await chatOf(currentTab);
         chat.items.push({ kind: "error", error: err.error || { what: "A entrada falhou.", why: String(err) } });
@@ -184,7 +185,7 @@ async function refreshAccount() {
       refreshAccount();
     },
     logout: async () => {
-      await nexid.logout();
+      await login.logout();
       refreshAccount();
     },
   });
@@ -201,7 +202,7 @@ async function showTab(tabId) {
 }
 
 function openSettings() {
-  for (const k of ["server", "studioUrl", "issuer", "clientId", "consoleUrl", "provider", "model"]) $(k).value = settings[k];
+  for (const k of ["server", "studioUrl", "consoleUrl", "provider", "model"]) $(k).value = settings[k];
   loadKeys().then((keys) => { $("testKey").value = keys[settings.provider] || ""; });
   toggleServer();
   $("redirectInfo").textContent = `Endereço de retorno desta extensão: ${chrome.identity.getRedirectURL()}`;
@@ -216,10 +217,10 @@ function toggleServer() {
 
 async function saveSettingsForm() {
   const next = { ...settings };
-  for (const k of ["server", "studioUrl", "issuer", "clientId", "consoleUrl", "provider", "model"]) next[k] = $(k).value.trim();
-  if (next.issuer !== settings.issuer || next.clientId !== settings.clientId) await nexid.logout();
+  for (const k of ["server", "studioUrl", "consoleUrl", "provider", "model"]) next[k] = $(k).value.trim();
+  if (next.studioUrl !== settings.studioUrl) await login.forget();
   settings = await saveSettings(next);
-  nexid = new NexId(settings);
+  login = new StudioLogin(settings);
   const keys = await loadKeys();
   keys[settings.provider] = $("testKey").value.trim();
   await saveKeys(keys);

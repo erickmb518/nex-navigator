@@ -11,7 +11,8 @@ apontar elementos da página para perguntar sobre eles (o clique só aponta, o s
 destacam o elemento ao passar o mouse.
 
 A IA não roda na extensão. A cada passo o painel chama a habilidade **Navegação Auxiliada** do nexStudio
-(`browse_assist_turn`, plugin `erickmb518/skill-navigator`) com a sua conta nexNation. O nexStudio usa a **sua chave**
+(`browse_assist_turn`, plugin `erickmb518/skill-navigator`) com uma credencial que o nexStudio dá à extensão quando você
+entra. O nexStudio usa a **sua chave**
 de IA cadastrada lá (Gemini, OpenAI ou Claude), e a chave nunca chega ao navegador.
 
 ## Instalar (sem loja)
@@ -25,12 +26,15 @@ Para atualizar, baixe de novo e clique em **Recarregar** no cartão da extensão
 
 ## Usar com o nexStudio
 
-1. No painel, clique em **Entrar** e entre com a sua conta nexNation.
+1. No painel, clique em **Entrar**: abre a página do nexStudio, onde você entra com o login de sempre e clica em
+   **Permitir**. A extensão recebe uma credencial do nexStudio que só vale para o assistente (nunca o seu token do
+   nexID); **Sair** a revoga.
 2. No nexStudio, abra Habilidades > Navegação Auxiliada > **Minha Chave** e cadastre a chave do fornecedor escolhido
    nas configurações do painel (Gemini por padrão).
 
-Isso depende de três coisas da plataforma, descritas em `docs/PEDIDO_PLATAFORMA.md`: o cliente da extensão no nexID,
-a habilidade na versão 0.3.0 e (para o custo aparecer) o registro de uso na rota de ferramentas.
+Isso depende de três coisas do nexStudio, descritas em `docs/PEDIDO_PLATAFORMA.md`: a entrada da extensão
+(`docs/CONTRATO_ENTRADA.md`), a habilidade na versão 0.3.0 e (para o custo aparecer) o registro de uso na rota de
+ferramentas. O nexID não muda.
 
 ## Testar sem o nexStudio (console local)
 
@@ -60,7 +64,7 @@ também confere a cadeia extensão → console → plugin.
 | `src/lib/pointer.js` | Modo mira, marcação e destaque de elementos na página (como o widget do Coach). |
 | `src/lib/sensitive.js` | Regra das ações que pedem aprovação (a mesma do plugin). |
 | `src/lib/backend.js` | Chamada da ferramenta no nexStudio ou no console local. |
-| `src/lib/nexid.js` | Entrada pelo nexID (OIDC, PKCE S256, renovação). |
+| `src/lib/studio_login.js` | Entrada pelo nexStudio (código de uso único, PKCE S256, renovação, saída). |
 
 ## Limites conhecidos
 
