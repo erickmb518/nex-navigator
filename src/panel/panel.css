@@ -81,3 +81,18 @@ textarea:hover, input:hover, select:hover { background: var(--field-hover); }
 .sheet h2 { margin: 0 0 8px; font-size: 16px; }
 .field__label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin: 12px 0 4px; }
 .sheet__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; padding: 2px 8px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-secondary); font-size: 12px; border: 0; }
+.chip__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.chip__sub { font-family: ui-monospace, monospace; font-size: 11px; color: var(--text-muted); }
+.chip--link { background: var(--brand-soft); color: var(--brand-text); cursor: pointer; }
+.chip--link:hover { filter: brightness(1.1); }
+.chip--link:disabled { background: var(--surface-2); color: var(--text-muted); cursor: default; }
+.chip__remove { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 0 0 2px; font-size: 13px; }
+.pointed { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; border-top: 1px solid var(--border); }
+.pointed[hidden] { display: none; }
+.pointed + .composer { border-top: 0; }
+.aim-hint { margin: 0; padding: 6px 12px; font-size: 12px; background: var(--brand-soft); color: var(--brand-text); }
+#aim[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-text); }
+.msg--user .chip { background: var(--surface-0); }

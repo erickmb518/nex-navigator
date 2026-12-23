@@ -15,6 +15,9 @@ function fakeBrowser(element = { tag: "button", name: "Comprar" }) {
     back: async () => log.push(["back"]),
     wait: async () => {},
     overlay: async () => {},
+    pin: async (ref, id) => { log.push(["pin", ref]); return ref !== 99; },
+    spotlight: async (id, label) => { log.push(["spotlight", label]); return true; },
+    refOfPick: async (pickId) => (pickId === "k1" ? 1 : null),
   };
 }
 
@@ -55,7 +58,7 @@ test("a sensitive click waits for approval, runs when approved, and the turn end
   assert.deepEqual(browser.log, [["click", { ref: 1 }]]);
   assert.equal(asked.length, 1);
   assert.match(asked[0].reason, /comprar/);
-  assert.deepEqual(events.at(-1), { type: "answer", text: "Comprado." });
+  assert.deepEqual(events.at(-1), { type: "answer", text: "Comprado.", refs: [] });
   // the first request carries the page; the second carries the assistant raw turn and the fresh page
   assert.equal(backend.seen[0].messages[0].page.title, "Loja");
   assert.deepEqual(backend.seen[1].messages[1].raw, [{ id: "click" }]);
@@ -117,4 +120,29 @@ test("stop ends after the current step and ten failures in a row end the turn", 
   const stuck = agent(many, failing);
   await stuck.a.send("role", { mode: "act", provider: "gemini" });
   assert.match(stuck.events.at(-1).error.what, /dez ações/);
+});
+
+test("pointed elements go with the message, mapped to the numbers of the new reading", async () => {
+  const backend = scripted([call("reply", { answer: "É o botão de compra." })]);
+  const { a } = agent(backend, fakeBrowser());
+  await a.send("o que é isto?", { mode: "ask", provider: "gemini" }, [
+    { pickId: "k1", role: "button", label: "Comprar", text: "Comprar" },
+    { pickId: "k2", role: "image", label: "Foto", text: "" }]);
+  assert.deepEqual(backend.seen[0].messages[0].refs, [
+    { ref: 1, role: "button", label: "Comprar", text: "Comprar" }, { ref: null, role: "image", label: "Foto", text: "" }]);
+});
+
+test("point_at works in ask mode and reply refs are pinned for the answer chips", async () => {
+  const browser = fakeBrowser();
+  const backend = scripted([call("point_at", { ref: 1, label: "Aqui" }), call("point_at", { ref: 99, label: "x" }),
+    call("reply", { answer: "Clique em Comprar.", refs: [{ ref: 1, label: "Comprar" }, { ref: 99, label: "Sumiu" }] })]);
+  const { a, events } = agent(backend, browser);
+  await a.send("onde compro?", { mode: "ask", provider: "gemini" });
+  assert.deepEqual(browser.log.filter((l) => l[0] === "spotlight"), [["spotlight", "Aqui"]]);
+  assert.match(backend.seen[1].messages[2].results[0].content, /Mostrei \[1\]/);
+  assert.match(backend.seen[2].messages[4].results[0].content, /não existe/);
+  const answer = events.at(-1);
+  assert.equal(answer.refs.length, 2);
+  assert.ok(answer.refs[0].pin.startsWith("p"));
+  assert.equal(answer.refs[1].pin, "");
 });

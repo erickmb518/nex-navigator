@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.2.0 (2026-12-23)
+
+As ferramentas de visualização da página do Coach (contrato do widget do nexStudio), no painel:
+
+- **Apontar Elemento** (modo mira): o botão de mira ao lado da caixa de mensagem destaca o elemento sob o mouse; o
+  clique só aponta (o site não recebe o clique) e o elemento entra como selo na próxima mensagem. Até 8 por mensagem,
+  cada um com ×; Esc cancela. O assistente recebe os elementos apontados com o número de cada um na leitura atual.
+- **Mostrar na página**: o assistente rola até um elemento e o destaca com um rótulo (`point_at`), também no modo
+  Perguntar.
+- **Referências na resposta**: os elementos citados viram selos na resposta; passar o mouse destaca o elemento na
+  página e o clique rola até ele com destaque de 2,5 s. Elemento que saiu da página fica desabilitado.
+- Exige o plugin Navegação Auxiliada 0.3.0.
+
 ## 0.1.0 (2026-12-23)
 
 Primeira versão.

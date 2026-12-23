@@ -13,14 +13,14 @@ function el(tag, className, text) {
 }
 
 /** Draw the transcript of one tab; `pending` is the approval waiting for the person (or null). */
-export function drawChat(items, pending, working = false) {
+export function drawChat(items, pending, working = false, handlers = {}) {
   const chat = $("chat");
   chat.replaceChildren();
   if (!items.length && !pending) {
     chat.appendChild(emptyState());
     return;
   }
-  for (const item of items) chat.appendChild(drawItem(item));
+  for (const item of items) chat.appendChild(drawItem(item, handlers));
   if (pending) chat.appendChild(approvalCard(pending));
   const last = items[items.length - 1];
   const busyStep = last && last.kind === "steps" && last.steps.some((s) => s.busy);
@@ -38,11 +38,20 @@ function emptyState() {
   return box;
 }
 
-function drawItem(item) {
-  if (item.kind === "user") return el("div", "msg msg--user", item.text);
+function drawItem(item, handlers) {
+  if (item.kind === "user") {
+    const node = el("div", "msg msg--user", item.text);
+    if (item.refs && item.refs.length) {
+      const row = el("div", "chips");
+      for (const ref of item.refs) row.appendChild(chip(ref.label, ref.role));
+      node.appendChild(row);
+    }
+    return node;
+  }
   if (item.kind === "bot") {
     const node = el("div", "msg msg--bot");
     node.innerHTML = renderMarkdown(item.text); // escaped by renderMarkdown
+    if (item.refs && item.refs.length) node.appendChild(answerChips(item.refs, handlers));
     return node;
   }
   if (item.kind === "steps") {
@@ -61,6 +70,58 @@ function drawItem(item) {
   const detail = [err.why, err.fix ? `Como corrigir: ${err.fix}` : ""].filter(Boolean).join("\n");
   if (detail) card.appendChild(el("div", "card__text", detail));
   return card;
+}
+
+function chip(label, sublabel) {
+  const node = el("span", "chip");
+  node.appendChild(el("span", "chip__label", label));
+  if (sublabel) node.appendChild(el("span", "chip__sub", sublabel));
+  return node;
+}
+
+/** Chips of the elements an answer talks about: hover frames the element on the page, click scrolls and pulses. */
+function answerChips(refs, handlers) {
+  const row = el("div", "chips");
+  for (const ref of refs) {
+    const button = el("button", "chip chip--link");
+    button.type = "button";
+    button.appendChild(el("span", "chip__label", ref.label));
+    if (!ref.pin) {
+      button.disabled = true;
+      button.title = "Este elemento não está mais na página";
+    } else {
+      button.title = "Mostrar na página";
+      button.dataset.pin = ref.pin;
+      button.addEventListener("mouseenter", () => handlers.hover && handlers.hover(ref, true));
+      button.addEventListener("mouseleave", () => handlers.hover && handlers.hover(ref, false));
+      button.addEventListener("focus", () => handlers.hover && handlers.hover(ref, true));
+      button.addEventListener("blur", () => handlers.hover && handlers.hover(ref, false));
+      button.addEventListener("click", () => handlers.show && handlers.show(ref, button));
+    }
+    row.appendChild(button);
+  }
+  return row;
+}
+
+/** The elements pointed for the next message, above the message box, each with a remove button. */
+export function drawPointed(list, onRemove) {
+  const box = $("pointed");
+  box.replaceChildren();
+  box.hidden = !list.length;
+  list.forEach((item, index) => {
+    const node = chip(item.label, item.role);
+    const remove = el("button", "chip__remove", "×");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `Remover ${item.label}`);
+    remove.addEventListener("click", () => onRemove(index));
+    node.appendChild(remove);
+    box.appendChild(node);
+  });
+}
+
+export function setAiming(on) {
+  $("aim").setAttribute("aria-pressed", String(on));
+  $("aimHint").hidden = !on;
 }
 
 function approvalCard(pending) {

@@ -57,6 +57,8 @@ class Backend:
     def answer(self, args):
         messages = args["messages"]
         step = sum(1 for m in messages if m["role"] == "assistant")
+        if messages[0]["text"].startswith("O que é"):
+            return self.pointing(messages, step)
         page = last_page(messages)
         if step == 0:
             return {"ok": True, "text": "", "raw": [{"step": 0}],
@@ -70,6 +72,17 @@ class Backend:
             "Comprei a caneca por **R$ 30**." if "Pedido feito" in said else "Não sei.")
         return {"ok": True, "text": "", "raw": [{"step": 2}],
                 "tool_calls": [{"id": "c2", "name": "reply", "args": {"answer": answer}}]}
+
+
+    @staticmethod
+    def pointing(messages, step):
+        """Script of the aim-mode test: show the element the person pointed at, then cite it in the answer."""
+        ref = messages[0]["refs"][0]["ref"]
+        if step == 0:
+            return {"ok": True, "text": "", "raw": None,
+                    "tool_calls": [{"id": "p0", "name": "point_at", "args": {"ref": ref, "label": "Este Botão"}}]}
+        return {"ok": True, "text": "", "raw": None, "tool_calls": [{"id": "p1", "name": "reply", "args": {
+            "answer": "É o botão de compra da caneca.", "refs": [{"ref": ref, "label": "Botão Comprar"}]}}]}
 
 
 def serve(handler_factory):
@@ -181,6 +194,49 @@ def test_refused_action_does_not_run(env) -> None:
     panel.locator(".msg--bot", has_text="Recusado").wait_for(timeout=15000)
     assert shop.locator("#s").inner_text() == ""
     assert "Recusado pela pessoa" in backend.requests[-1]["body"]["arguments"]["messages"][-1]["results"][0]["content"]
+
+
+def test_aim_mode_points_and_answer_chips_highlight(env) -> None:
+    panel, shop, backend = env
+    shop.goto(shop.url.rstrip("/") + "/produto")
+    panel.click("#modeGroup [data-mode=ask]")
+    panel.click("#aim")
+    shop.locator("#nex-navigator-aim").wait_for(state="attached", timeout=10000)
+    assert panel.locator("#aimHint").is_visible()
+    shop.click("button")
+    panel.locator("#pointed .chip", has_text="Comprar").wait_for(timeout=10000)
+    assert shop.locator("#s").inner_text() == ""  # the click only pointed: the site never got it
+    ask(panel, "O que é isto?")
+    panel.locator(".msg--bot", has_text="botão de compra").wait_for(timeout=15000)
+    sent = backend.requests[0]["body"]["arguments"]["messages"][0]
+    assert sent["refs"][0]["role"] == "button" and sent["refs"][0]["label"] == "Comprar"
+    assert isinstance(sent["refs"][0]["ref"], int)
+    assert panel.locator(".msg--user .chip", has_text="Comprar").count() == 1
+    assert shop.locator("#nex-navigator-spotlight").count() == 1  # point_at framed it on the page
+    assert shop.locator("[data-nav-pin]").count() >= 1
+    chip = panel.locator(".msg--bot .chip--link", has_text="Botão Comprar")
+    panel.wait_for_timeout(4500)  # point_at's frame fades out after 4 s
+    assert shop.locator("#nex-navigator-spotlight").count() == 0
+    chip.hover()
+    shop.locator("#nex-navigator-spotlight").wait_for(state="attached", timeout=5000)
+    assert "Botão Comprar" in shop.locator("#nex-navigator-spotlight").inner_text()
+    panel.mouse.move(0, 0)
+    shop.wait_for_function("() => !document.getElementById('nex-navigator-spotlight')", timeout=5000)
+    if os.environ.get("NAV_SHOTS"):
+        panel.set_viewport_size({"width": 400, "height": 700})
+        chip.hover()
+        panel.screenshot(path=str(Path(os.environ["NAV_SHOTS"]) / "painel_apontar.png"))
+        shop.screenshot(path=str(Path(os.environ["NAV_SHOTS"]) / "pagina_destaque.png"))
+
+
+def test_aim_mode_escape_cancels(env) -> None:
+    panel, shop, _ = env
+    panel.click("#aim")
+    shop.locator("#nex-navigator-aim").wait_for(state="attached", timeout=10000)
+    shop.keyboard.press("Escape")
+    panel.wait_for_function("() => document.getElementById('aim').getAttribute('aria-pressed') === 'false'",
+                            timeout=5000)
+    assert panel.locator("#pointed .chip").count() == 0
 
 
 @pytest.mark.skipif(not os.environ.get("NAV_CONSOLE_URL"), reason="defina NAV_CONSOLE_URL com o console do plugin")

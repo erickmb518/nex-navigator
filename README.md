@@ -5,6 +5,11 @@ aberta e age nela, com os seus logins. No modo **Perguntar** ele só lê; no mod
 e compras, envios, exclusões, senhas e cartões esperam a sua aprovação num cartão **Aprovar / Recusar**. Não há limite
 de passos: ele trabalha até responder, até você apertar **Parar** ou até dez ações seguidas falharem.
 
+Como o Coach do nexStudio, ele vê e aponta elementos: o botão de **mira** ao lado da caixa de mensagem deixa você
+apontar elementos da página para perguntar sobre eles (o clique só aponta, o site não recebe), o assistente pode
+**mostrar** um elemento rolando até ele e destacando com um rótulo, e os elementos citados na resposta viram selos que
+destacam o elemento ao passar o mouse.
+
 A IA não roda na extensão. A cada passo o painel chama a habilidade **Navegação Auxiliada** do nexStudio
 (`browse_assist_turn`, plugin `erickmb518/skill-navigator`) com a sua conta nexNation. O nexStudio usa a **sua chave**
 de IA cadastrada lá (Gemini, OpenAI ou Claude), e a chave nunca chega ao navegador.
@@ -25,7 +30,7 @@ Para atualizar, baixe de novo e clique em **Recarregar** no cartão da extensão
    nas configurações do painel (Gemini por padrão).
 
 Isso depende de três coisas da plataforma, descritas em `docs/PEDIDO_PLATAFORMA.md`: o cliente da extensão no nexID,
-a habilidade na versão 0.2.0 e (para o custo aparecer) o registro de uso na rota de ferramentas.
+a habilidade na versão 0.3.0 e (para o custo aparecer) o registro de uso na rota de ferramentas.
 
 ## Testar sem o nexStudio (console local)
 
@@ -52,6 +57,7 @@ também confere a cadeia extensão → console → plugin.
 | `src/panel/` | O painel lateral (conversa, cartões de aprovação, conta, configurações). |
 | `src/lib/agent.js` | O laço do agente (sem dependência do Chrome, testado no Node). |
 | `src/lib/page.js` | Funções injetadas na aba: leitura com números de elemento, descrição e ações. |
+| `src/lib/pointer.js` | Modo mira, marcação e destaque de elementos na página (como o widget do Coach). |
 | `src/lib/sensitive.js` | Regra das ações que pedem aprovação (a mesma do plugin). |
 | `src/lib/backend.js` | Chamada da ferramenta no nexStudio ou no console local. |
 | `src/lib/nexid.js` | Entrada pelo nexID (OIDC, PKCE S256, renovação). |

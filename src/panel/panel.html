@@ -33,7 +33,10 @@
   </div>
 </main>
 
+<p class="aim-hint" id="aimHint" hidden>Clique num elemento da página para apontar. Esc cancela.</p>
+<div class="pointed" id="pointed" hidden aria-label="Elementos apontados"></div>
 <footer class="composer">
+  <button class="icon-btn" id="aim" type="button" aria-pressed="false" title="Apontar elemento" aria-label="Apontar elemento"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg></button>
   <textarea id="input" rows="2" placeholder="Pergunte ou peça algo sobre esta página…" aria-label="Mensagem"></textarea>
   <button class="btn btn--primary" id="send">Enviar</button>
   <button class="btn btn--danger" id="stop" hidden>Parar</button>

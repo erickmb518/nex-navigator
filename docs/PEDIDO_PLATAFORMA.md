@@ -47,6 +47,7 @@ custo por execução de habilidade provavelmente não estão sendo somados.
 
 ## 3. Atualizar a habilidade no nexStudio
 
-A ferramenta `browse_assist_turn` está na versão **0.2.0** do plugin Navegação Auxiliada. Quem administra o nexStudio
+A extensão 0.2.0 precisa do plugin Navegação Auxiliada na versão **0.3.0** (ferramenta `browse_assist_turn`, com
+apontar e destacar). Quem administra o nexStudio
 usa **Atualizar** na habilidade (o contrato fixa as ferramentas na ativação; sem atualizar, a rota responde 404 e o
 painel diz que a habilidade não está pronta). Cada pessoa cadastra a própria chave em **Minha Chave**.

@@ -8,6 +8,8 @@ import { reason } from "./sensitive.js";
 
 export const STUCK_AFTER = 10;
 export const PART_SIZE = 12000;
+export const MAX_POINTED = 8;
+const POINT_MS = 4000;
 const READS_PAGE = new Set(["read_page", "navigate", "go_back", "click", "type_text", "select_option", "press_key",
   "scroll", "wait"]);
 
@@ -43,7 +45,7 @@ export function describeCall(call) {
     read_page: "Ler a página", find_text: `Procurar "${a.query || ""}"`, scroll: "Rolar a página",
     navigate: `Abrir ${a.url || ""}`, go_back: "Voltar", click: `Clicar em [${a.ref}]`,
     type_text: `Escrever em [${a.ref}]`, select_option: `Escolher "${a.option || ""}" em [${a.ref}]`,
-    press_key: `Apertar ${a.key || ""}`, wait: "Esperar a página",
+    press_key: `Apertar ${a.key || ""}`, wait: "Esperar a página", point_at: `Mostrar "${a.label || a.ref}"`,
   };
   return texts[call.name] || call.name;
 }
@@ -62,6 +64,24 @@ export class Agent {
     this.lastSnap = null;
     this.stopRequested = false;
     this.running = false;
+    this.pins = 0;
+  }
+
+  newPin() {
+    this.pins += 1;
+    return `p${Date.now().toString(36)}${this.pins}`;
+  }
+
+  /** Pin the elements the model cited in `reply`, so the answer's chips find them later. */
+  async pinRefs(refs) {
+    const out = [];
+    for (const item of (Array.isArray(refs) ? refs : []).slice(0, MAX_POINTED)) {
+      if (!item || !Number.isInteger(item.ref)) continue;
+      const pin = this.newPin();
+      const ok = await this.deps.browser.pin(item.ref, pin).catch(() => false);
+      out.push({ pin: ok ? pin : "", label: String(item.label || `[${item.ref}]`).slice(0, 40) });
+    }
+    return out;
   }
 
   stop() {
@@ -69,7 +89,7 @@ export class Agent {
   }
 
   /** Handle one message of the person. Returns when the model replied, failed, or the person stopped. */
-  async send(text, { mode, provider, model }) {
+  async send(text, { mode, provider, model }, pointed = []) {
     if (this.running) throw new Error("o assistente já está trabalhando");
     this.running = true;
     this.stopRequested = false;
@@ -82,7 +102,15 @@ export class Agent {
         this.lastSnap = await browser.snapshot();
         user.page = pageView(this.lastSnap);
       } catch (err) {
+        this.lastSnap = null;
         user.text = `${text}\n\n(A página atual não pode ser lida: ${err.message})`;
+      }
+      if (pointed.length) {
+        user.refs = [];
+        for (const item of pointed.slice(0, MAX_POINTED)) {
+          const ref = this.lastSnap ? await browser.refOfPick(item.pickId).catch(() => null) : null;
+          user.refs.push({ ref, role: item.role, label: item.label, text: item.text || "" });
+        }
       }
       this.messages.push(user);
       const pageUrl = this.lastSnap ? this.lastSnap.url : "";
@@ -102,9 +130,11 @@ export class Agent {
         }
         const results = [];
         let replied = null;
+        let replyRefs = [];
         for (const call of calls) {
           if (call.name === "reply") {
             replied = String((call.args || {}).answer || answer.text || "");
+            replyRefs = await this.pinRefs((call.args || {}).refs);
             results.push({ id: call.id, name: call.name, content: "Resposta entregue à pessoa." });
             continue;
           }
@@ -121,7 +151,7 @@ export class Agent {
         }
         this.messages.push({ role: "tool", results });
         if (replied !== null) {
-          onEvent({ type: "answer", text: replied });
+          onEvent({ type: "answer", text: replied, refs: replyRefs });
           return;
         }
         if (this.stopRequested) {
@@ -160,6 +190,13 @@ export class Agent {
         const url = String(a.url || "");
         if (!/^https?:\/\//i.test(url)) return { content: "Recusado: só endereços http ou https.", failed: true };
         await browser.navigate(url);
+      } else if (call.name === "point_at") {
+        const pin = this.newPin();
+        if (!(await browser.pin(a.ref, pin))) {
+          return { content: `O elemento [${a.ref}] não existe na última leitura; leia a página de novo.`, failed: true };
+        }
+        await browser.spotlight(pin, String(a.label || ""), POINT_MS);
+        return { content: `Mostrei [${a.ref}] à pessoa, destacado na página.` };
       } else if (call.name === "go_back") {
         await browser.back();
       } else if (call.name === "wait") {

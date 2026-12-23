@@ -8,7 +8,8 @@ import { BackendError, callTurn } from "../lib/backend.js";
 import { TabBrowser } from "../lib/browser.js";
 import { LoginError, NexId } from "../lib/nexid.js";
 import { KEY_NAMES, loadKeys, loadSettings, saveKeys, saveSettings } from "../lib/settings.js";
-import { drawAccount, drawChat, setMode, setRunning } from "./view.js";
+import { drawAccount, drawChat, drawPointed, setAiming, setMode, setRunning } from "./view.js";
+import { MAX_POINTED } from "../lib/agent.js";
 
 const $ = (id) => document.getElementById(id);
 const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -18,6 +19,8 @@ let nexid = new NexId(settings);
 let currentTab = null;
 let runningTab = null;
 let pending = null;
+let pointed = []; // elements pointed for the next message of the current tab
+let aiming = false;
 
 async function activeTab() {
   if (pinnedTab) return pinnedTab;
@@ -43,8 +46,52 @@ function persist(tabId, chat) {
 function redraw() {
   const chat = chats.get(currentTab);
   drawChat(chat ? chat.items : [], pending && pending.tabId === currentTab ? pending : null,
-    runningTab !== null && runningTab === currentTab);
+    runningTab !== null && runningTab === currentTab, refHandlers);
+  drawPointed(pointed, (index) => { pointed.splice(index, 1); redraw(); });
   setRunning(runningTab !== null, runningTab !== null && runningTab !== currentTab);
+}
+
+const refHandlers = {
+  hover: (ref, on) => {
+    if (currentTab !== null) new TabBrowser(currentTab).spotlight(on ? ref.pin : null, ref.label, 0);
+  },
+  show: async (ref, button) => {
+    if (currentTab === null) return;
+    const found = await new TabBrowser(currentTab).spotlight(ref.pin, ref.label, 2500);
+    if (!found) {
+      button.disabled = true;
+      button.title = "Este elemento não está mais na página";
+    }
+  },
+};
+
+async function aim() {
+  if (currentTab === null) return;
+  const browser = new TabBrowser(currentTab);
+  if (aiming) {
+    await browser.cancelPick();
+    return;
+  }
+  if (pointed.length >= MAX_POINTED) {
+    const chat = await chatOf(currentTab);
+    chat.items.push({ kind: "note", text: `Dá para apontar até ${MAX_POINTED} elementos por mensagem.` });
+    redraw();
+    return;
+  }
+  aiming = true;
+  setAiming(true);
+  try {
+    const picked = await browser.pick(`k${Date.now().toString(36)}${pointed.length}`);
+    if (picked) pointed.push(picked);
+  } catch (err) {
+    const chat = await chatOf(currentTab);
+    chat.items.push({ kind: "error", error: { what: "Não deu para apontar nesta página.", why: String(err.message) } });
+  } finally {
+    aiming = false;
+    setAiming(false);
+    redraw();
+    $("input").focus();
+  }
 }
 
 function makeAgent(tabId, chat) {
@@ -68,7 +115,7 @@ function makeAgent(tabId, chat) {
         const steps = lastSteps().steps;
         steps[steps.length - 1] = { text: event.text, ok: event.ok, note: event.note };
       }
-      if (event.type === "answer") chat.items.push({ kind: "bot", text: event.text });
+      if (event.type === "answer") chat.items.push({ kind: "bot", text: event.text, refs: event.refs || [] });
       if (event.type === "error") chat.items.push({ kind: "error", error: event.error });
       if (event.type === "stopped") chat.items.push({ kind: "note", text: "Você parou o assistente." });
       persist(tabId, chat);
@@ -107,11 +154,13 @@ async function send() {
   const tabId = currentTab;
   const chat = await chatOf(tabId);
   $("input").value = "";
-  chat.items.push({ kind: "user", text });
+  const sending = pointed;
+  pointed = [];
+  chat.items.push({ kind: "user", text, refs: sending.map((p) => ({ label: p.label, role: p.role })) });
   runningTab = tabId;
   redraw();
   try {
-    await chat.agent.send(text, { mode: settings.mode, provider: settings.provider, model: settings.model });
+    await chat.agent.send(text, { mode: settings.mode, provider: settings.provider, model: settings.model }, sending);
   } catch (err) {
     chat.items.push({ kind: "error", error: { what: "O assistente parou.", why: String(err.message || err) } });
   } finally {
@@ -142,6 +191,10 @@ async function refreshAccount() {
 }
 
 async function showTab(tabId) {
+  if (tabId !== currentTab) {
+    if (aiming && currentTab !== null) new TabBrowser(currentTab).cancelPick();
+    pointed = [];
+  }
   currentTab = tabId;
   if (tabId !== null) await chatOf(tabId);
   redraw();
@@ -175,6 +228,7 @@ async function saveSettingsForm() {
 }
 
 $("send").addEventListener("click", send);
+$("aim").addEventListener("click", aim);
 $("input").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();

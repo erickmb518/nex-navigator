@@ -3,6 +3,7 @@
 // Every page function runs in the tab's main frame. Pages the browser protects (chrome://, the extension store, PDF
 // viewer) cannot be read; the error says so. After an action the page gets time to load before the next reading.
 import { act, describe, overlay, snapshot } from "./page.js";
+import { cancelPick, pick, pin, refOfPick, spotlight } from "./pointer.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const LOAD_TIMEOUT_MS = 10000;
@@ -71,6 +72,26 @@ export class TabBrowser {
 
   wait(seconds) {
     return sleep(seconds * 1000);
+  }
+
+  pick(pickId) {
+    return this.exec(pick, [pickId]);
+  }
+
+  cancelPick() {
+    return this.exec(cancelPick).catch(() => {});
+  }
+
+  async refOfPick(pickId) {
+    return (await this.exec(refOfPick, [pickId])) ?? null;
+  }
+
+  async pin(ref, pinId) {
+    return Boolean(await this.exec(pin, [ref, pinId]));
+  }
+
+  async spotlight(pinId, label = "", ms = 0) {
+    return Boolean(await this.exec(spotlight, [pinId, label, ms]).catch(() => false));
   }
 
   overlay(on) {
