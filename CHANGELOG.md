@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.4.0 (2026-12-23)
+
+- Fornecedor novo e padrão: **IA do nexStudio**. O assistente usa a IA que o nexStudio já tem, sem chave por pessoa;
+  o custo fica na empresa (precisa da Navegação Auxiliada 0.4.0 num nexStudio com o contrato 1.5). Gemini, OpenAI e
+  Claude com a chave em Minha Chave continuam valendo.
+- Configurações salvas com o antigo padrão Gemini passam sozinhas para a IA do nexStudio; quem escolheu OpenAI ou
+  Claude continua como estava.
+- O endereço padrão do nexStudio agora é `https://studio.nexnation.ai`.
+
 ## 0.3.2 (2026-12-23)
 
 - Correção: o nexStudio sem a entrada da extensão responde 403 (rota não declarada), e o painel dizia "não conversa

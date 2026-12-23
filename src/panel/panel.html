@@ -53,7 +53,8 @@
     <div id="studioFields">
       <label class="field__label" for="studioUrl">Endereço do nexStudio</label>
       <input id="studioUrl" type="url">
-      <p class="hint">Você entra pelo nexStudio, com o login de sempre. A sua chave de IA fica no nexStudio (Habilidades &gt; Navegação Auxiliada &gt; Minha Chave) e
+      <p class="hint">Você entra pelo nexStudio, com o login de sempre. Com a IA do nexStudio ninguém cadastra chave. Com
+        Gemini, OpenAI ou Claude, a sua chave fica no nexStudio (Habilidades &gt; Navegação Auxiliada &gt; Minha Chave) e
         nunca vem para o navegador.</p>
     </div>
     <div id="localFields" hidden>
@@ -65,6 +66,7 @@
     </div>
     <label class="field__label" for="provider">Fornecedor IA</label>
     <select id="provider">
+      <option value="nexstudio">IA do nexStudio</option>
       <option value="gemini">Gemini</option>
       <option value="openai">OpenAI</option>
       <option value="anthropic">Claude</option>

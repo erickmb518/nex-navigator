@@ -12,8 +12,8 @@ destacam o elemento ao passar o mouse.
 
 A IA não roda na extensão. A cada passo o painel chama a habilidade **Navegação Auxiliada** do nexStudio
 (`browse_assist_turn`, plugin `erickmb518/skill-navigator`) com uma credencial que o nexStudio dá à extensão quando você
-entra. O nexStudio usa a **sua chave**
-de IA cadastrada lá (Gemini, OpenAI ou Claude), e a chave nunca chega ao navegador.
+entra. Por padrão o assistente usa a **IA do nexStudio**: ninguém cadastra chave e o custo fica na empresa. Se preferir
+Gemini, OpenAI ou Claude com a sua chave, cadastre-a no nexStudio; a chave nunca chega ao navegador.
 
 ## Instalar (sem loja)
 
@@ -29,11 +29,12 @@ Para atualizar, baixe de novo e clique em **Recarregar** no cartão da extensão
 1. No painel, clique em **Entrar**: abre a página do nexStudio, onde você entra com o login de sempre e clica em
    **Permitir**. A extensão recebe uma credencial do nexStudio que só vale para o assistente (nunca o seu token do
    nexID); **Sair** a revoga.
-2. No nexStudio, abra Habilidades > Navegação Auxiliada > **Minha Chave** e cadastre a chave do fornecedor escolhido
-   nas configurações do painel (Gemini por padrão).
+2. Pronto: o fornecedor padrão é a **IA do nexStudio** (precisa da Navegação Auxiliada 0.4.0). Só se você escolher
+   Gemini, OpenAI ou Claude nas configurações do painel, abra no nexStudio Habilidades > Navegação Auxiliada >
+   **Minha Chave** e cadastre a chave desse fornecedor.
 
 Isso depende de três coisas do nexStudio, descritas em `docs/PEDIDO_PLATAFORMA.md`: a entrada da extensão
-(`docs/CONTRATO_ENTRADA.md`), a habilidade na versão 0.3.0 e (para o custo aparecer) o registro de uso na rota de
+(`docs/CONTRATO_ENTRADA.md`), a habilidade na versão 0.4.0 e (para o custo aparecer) o registro de uso na rota de
 ferramentas. O nexID não muda.
 
 ## Testar sem o nexStudio (console local)

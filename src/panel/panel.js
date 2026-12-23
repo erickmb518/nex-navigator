@@ -139,7 +139,8 @@ async function turn(args) {
 
 async function testKeys() {
   const keys = await loadKeys();
-  return { [KEY_NAMES[settings.provider]]: keys[settings.provider] || "" };
+  const name = KEY_NAMES[settings.provider];
+  return name ? { [name]: keys[settings.provider] || "" } : {};
 }
 
 async function send() {
