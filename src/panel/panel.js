@@ -1,6 +1,8 @@
 // src/panel/panel.js - The side panel: one conversation per tab, the agent loop, sign-in and settings.
 //
-// The panel works on the active tab of its window (or the tab in ?tab=<id>, used by the automated tests). The
+// The panel works on the active tab of its own window (or the tab in ?tab=<id>, used by the automated tests): tabs
+// activated in other windows (like the sign-in window of nexStudio) are ignored, and when the followed tab is gone
+// the panel goes back to the active tab of its window. The
 // conversation of each tab is kept in chrome.storage.session, so closing and reopening the panel keeps it; it is
 // gone when the browser closes. Only one tab is worked on at a time.
 import { Agent } from "../lib/agent.js";
@@ -22,10 +24,20 @@ let pending = null;
 let pointed = []; // elements pointed for the next message of the current tab
 let aiming = false;
 
+const panelWindow = pinnedTab ? null : (await chrome.windows.getCurrent().catch(() => null))?.id ?? null;
+
 async function activeTab() {
   if (pinnedTab) return pinnedTab;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const query = panelWindow !== null ? { active: true, windowId: panelWindow } : { active: true, currentWindow: true };
+  const [tab] = await chrome.tabs.query(query);
   return tab ? tab.id : null;
+}
+
+/** The tab to work on now: the followed one while it exists, otherwise the active tab of the panel's window. */
+async function liveTab() {
+  if (currentTab !== null && (await chrome.tabs.get(currentTab).catch(() => null))) return currentTab;
+  await showTab(await activeTab());
+  return currentTab;
 }
 
 async function chatOf(tabId) {
@@ -145,7 +157,8 @@ async function testKeys() {
 
 async function send() {
   const text = $("input").value.trim();
-  if (!text || runningTab !== null || currentTab === null) return;
+  if (!text || runningTab !== null) return;
+  if ((await liveTab()) === null) return;
   if (settings.server === "studio" && !(await login.session())) {
     const chat = await chatOf(currentTab);
     chat.items.push({ kind: "error", error: { what: "Entre pelo nexStudio para usar o assistente.",
@@ -272,11 +285,17 @@ document.addEventListener("keydown", (event) => {
 });
 
 if (!pinnedTab) {
-  chrome.tabs.onActivated.addListener(({ tabId }) => showTab(tabId));
+  chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+    if (panelWindow === null || windowId === panelWindow) showTab(tabId);
+  });
+  chrome.windows.onFocusChanged.addListener(async (windowId) => {
+    if (windowId === panelWindow) showTab(await activeTab()); // back from the sign-in window
+  });
 }
-chrome.tabs.onRemoved.addListener((tabId) => {
+chrome.tabs.onRemoved.addListener(async (tabId) => {
   chats.delete(tabId);
   chrome.storage.session.remove(`chat:${tabId}`).catch(() => {});
+  if (tabId === currentTab && !pinnedTab) showTab(await activeTab());
 });
 
 setMode(settings.mode);

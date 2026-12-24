@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.4.1 (2026-12-24)
+
+- Correção: depois de **Entrar**, o painel ficava preso à aba da janela de login do nexStudio, que fecha sozinha, e o
+  assistente respondia que a aba estava fechada. Agora o painel só segue as abas da própria janela, volta para a aba
+  ativa quando a janela recebe o foco de novo e, se a aba seguida sumir, usa a aba ativa antes de mandar a mensagem.
+
 ## 0.4.0 (2026-12-23)
 
 - Fornecedor novo e padrão: **IA do nexStudio**. O assistente usa a IA que o nexStudio já tem, sem chave por pessoa;
