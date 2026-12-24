@@ -1,10 +1,12 @@
 // src/lib/studio_login.js - Sign in through nexStudio (contract in docs/CONTRATO_ENTRADA.md).
 //
-// The extension never talks to nexID. The Entrar button opens {nexStudio}/api/extensao/entrar in the browser's
-// sign-in window (chrome.identity.launchWebAuthFlow); the person signs in there with the nexStudio login she already
-// has (nexID), confirms, and nexStudio sends back a one-time code. The code is exchanged, with the PKCE verifier, for a
-// credential of nexStudio that only works for the assistant (`nxe_...`, short-lived, revocable). It stays in
+// The extension never talks to nexID. The Entrar button opens {nexStudio}/api/extensao/entrar in a small sign-in
+// window of the extension (login_window.js, same contract as chrome.identity.launchWebAuthFlow); the person signs in
+// there with the nexStudio login she already has (nexID), confirms, and nexStudio sends back a one-time code. The code
+// is exchanged, with the PKCE verifier, for a credential of nexStudio that only works for the assistant (`nxe_...`, short-lived, revocable). It stays in
 // chrome.storage.session (memory) and is renewed with its renewal code before it expires.
+import { popupIdentity } from "./login_window.js";
+
 export const CONTRACT = 1;
 const KEY = "studioLogin";
 const RENEW_BEFORE_S = 60;
@@ -56,7 +58,7 @@ export class StudioLogin {
   constructor(settings, deps = {}) {
     this.studio = String(settings.studioUrl || "").replace(/\/+$/, "");
     this.fetch = deps.fetch || ((...a) => fetch(...a));
-    this.identity = deps.identity || (globalThis.chrome && chrome.identity);
+    this.identity = deps.identity || (globalThis.chrome && popupIdentity(chrome));
     this.storage = deps.storage || (globalThis.chrome && chrome.storage.session);
     this.now = deps.now || (() => Date.now());
     this.renewing = null;

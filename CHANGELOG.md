@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.4.2 (2026-12-24)
+
+- A janela de **Entrar** sempre abre pequena (480 x 720) e centralizada sobre o navegador. Antes o Chrome escolhia o
+  tamanho e às vezes abria maximizada. A extensão abre a própria janela e a fecha sozinha ao receber o código de volta
+  (`src/lib/login_window.js`); o state e o PKCE continuam conferidos do mesmo jeito.
+
 ## 0.4.1 (2026-12-24)
 
 - Correção: depois de **Entrar**, o painel ficava preso à aba da janela de login do nexStudio, que fecha sozinha, e o

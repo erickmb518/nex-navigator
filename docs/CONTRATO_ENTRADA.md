@@ -9,7 +9,7 @@ painel das habilidades: nenhum token do nexID chega ao navegador.
 ```
 extensão                       navegador (janela de entrada)            nexStudio
    | GET /api/extensao/info  ------------------------------------------>  {"contract": 1}
-   | launchWebAuthFlow(/api/extensao/entrar?...)  ---> página do nexStudio
+   | janela pequena (/api/extensao/entrar?...)   ---> página do nexStudio
    |                                                   (login de sempre pelo nexID, se preciso)
    |                                                   "Permitir" (POST com CSRF) --> código de uso único (60 s)
    | <--- https://<id>.chromiumapp.org/?code=...&state=...  (302)
