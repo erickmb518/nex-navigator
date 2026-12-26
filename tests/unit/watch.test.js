@@ -68,3 +68,11 @@ test("watch_page passa pela aprovação do painel em qualquer modo", async () =>
   await agent.send("me avise quando baixar", { mode: "ask" });
   assert.deepEqual(asked, [["Avisar quando a passagem baixar", "https://voos.test/"]]);
 });
+
+test("a tarefa só reaproveita aba na mesma página do site", async () => {
+  const { samePage } = await import("../../src/lib/scheduler.js");
+  const tabs = [{ id: 1, url: "https://portal.test/lista?p=3", active: true }, { id: 2, url: "https://portal.test/preco" },
+    { id: 3, url: "https://portal.test/preco?x=1", active: true }, { id: 4, url: "https://outro.test/preco" }];
+  assert.deepEqual(samePage(tabs, "https://portal.test/preco").map((t) => t.id), [2, 3]);
+  assert.deepEqual(samePage(tabs, "https://portal.test/boleto"), []);
+});

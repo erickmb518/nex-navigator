@@ -79,10 +79,26 @@ export async function armAll() {
 export const taskOfAlarm = (name) => (name.startsWith(PREFIX) ? name.slice(PREFIX.length) : null);
 
 /** A tab of the task's site (the active one first), or a new background tab with its address. */
+/** The tabs already on the same page as `url` (same address, or same site and path), best first. */
+export function samePage(tabs, url) {
+  const want = new URL(url);
+  const page = (t) => {
+    try {
+      const u = new URL(t.url);
+      return u.origin === want.origin && u.pathname === want.pathname;
+    } catch {
+      return false;
+    }
+  };
+  const rank = (t) => (t.url === url ? 0 : 1) + (t.active ? 0 : 0.5);
+  return tabs.filter(page).sort((a, b) => rank(a) - rank(b));
+}
+
+/** The tab of the task: one already on its page (keeps the person's session and state), else a new one there. A tab of
+ * the same site on another page is not reused: the task would act on the wrong screen. */
 async function tabFor(url) {
-  const origin = new URL(url).origin;
-  const tabs = (await chrome.tabs.query({})).filter((t) => t.url && t.url.startsWith(origin));
-  if (tabs.length) return { id: (tabs.find((t) => t.active) || tabs[0]).id, opened: false };
+  const [found] = samePage(await chrome.tabs.query({}), url);
+  if (found) return { id: found.id, opened: false };
   const tab = await chrome.tabs.create({ url, active: false });
   return { id: tab.id, opened: true };
 }

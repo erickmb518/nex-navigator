@@ -7,15 +7,18 @@
 import { Agent } from "./agent.js";
 import { formatNow } from "./schedule.js";
 import { TabBrowser } from "./browser.js";
+import { samePage } from "./scheduler.js";
 
 const SETTLE_MS = 6000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function tabOf(task) {
   if (!task.reload) {
+    const tabs = await chrome.tabs.query({});
     const origin = new URL(task.url).origin;
-    const open = (await chrome.tabs.query({})).filter((t) => t.url && t.url.startsWith(origin));
-    if (open.length) return { id: (open.find((t) => t.active) || open[0]).id, close: false, fresh: false };
+    // the same page first; a page that updates by itself (WhatsApp Web) may have moved to another path of the site
+    const open = [...samePage(tabs, task.url), ...tabs.filter((t) => t.url && t.url.startsWith(origin))];
+    if (open.length) return { id: open[0].id, close: false, fresh: false };
   }
   const tab = await chrome.tabs.create({ url: task.url, active: false });
   return { id: tab.id, close: task.reload, fresh: true };

@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.9.1 (2026-12-26)
+
+- **Correção:** a tarefa programada rodava em qualquer aba do mesmo site, mesmo numa página diferente da programada
+  (num portal, isso podia ser a tela errada). Agora ela só reaproveita uma aba já na mesma página; senão abre a página
+  numa aba nova (`samePage` em `src/lib/scheduler.js`). A vigia que lê a aba aberta (WhatsApp Web) prefere a mesma
+  página e só depois outra do site.
+- **Teste de ponta a ponta** em `tests/e2e/`: a extensão num Chromium de verdade contra um nexStudio falso, com 21
+  conferências (painel, execuções, planilha, ecossistema, vigia, tarefa programada e rotinas).
+
 ## 0.9.0 (2026-12-26)
 
 - **Execuções no nexStudio:** cada conversa e cada tarefa programada vira uma execução da habilidade em Habilidades →

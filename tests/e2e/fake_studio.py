@@ -1,0 +1,182 @@
+"""Fake nexStudio + scripted model + test pages, for the nex-navigator end-to-end run."""
+import json, re, threading, time
+from datetime import datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+LOG = []          # (method, path, auth, body)
+EXECUTIONS = []
+ROUTINES = {}       # id -> {name, content}
+ROUTINE_RUNS = []
+TASKS = {"n": 0}
+PRICE = {"value": "R$ 845"}
+
+
+def page_html(path, query):
+    if path == "/lista":
+        p = int(query.get("p", ["1"])[0])
+        rows = "".join(f"<tr><td>Cliente {p}-{i}</td><td>Cidade {p}{i}</td></tr>" for i in range(1, 4))
+        nxt = f'<a href="/lista?p={p+1}">Próxima</a>' if p < 3 else ""
+        return f"<html><head><title>Lista p{p}</title></head><body><h1>Clientes - página {p} de 3</h1><table>{rows}</table>{nxt}</body></html>"
+    if path == "/preco":
+        return f"<html><head><title>Voo GRU-REC</title></head><body><h1>Voo GRU-REC</h1><p>Preço: {PRICE['value']}</p></body></html>"
+    if path == "/form":
+        return """<html><head><title>Portal</title></head><body><h1>Cadastro</h1><label>Nome <input id=nome></label>
+        <label>Telefone <input id=tel></label><button id=ok type=button
+        onclick="document.getElementById('r').textContent='Salvo: '+document.getElementById('nome').value">Salvar</button>
+        <p id=r></p></body></html>"""
+    return None
+
+
+def since_user(msgs):
+    i = max(k for k, m in enumerate(msgs) if m["role"] == "user")
+    return msgs[i], msgs[i + 1:]
+
+
+def calls_of(rest):
+    return [c for m in rest if m["role"] == "assistant" for c in m.get("tool_calls", [])]
+
+
+def last_text(user, rest):
+    for m in reversed(rest):
+        if m["role"] == "tool":
+            for r in m["results"]:
+                if r.get("page"):
+                    return r["page"]["text"], r["page"]["url"]
+    return (user.get("page") or {}).get("text", ""), (user.get("page") or {}).get("url", "")
+
+
+def tool_contents(rest):
+    return [r.get("content", "") for m in rest if m["role"] == "tool" for r in m["results"]]
+
+
+def call(name, **args):
+    return {"id": f"c{time.time_ns()}", "name": name, "args": args}
+
+
+def model(args):
+    msgs = args["messages"]
+    user, rest = since_user(msgs)
+    text, url = last_text(user, rest)
+    done = calls_of(rest)
+    names = [c["name"] for c in done]
+    ask = user["text"].lower()
+    reply = lambda answer: [call("reply", answer=answer)]
+    if args.get("watch"):
+        met = "R$ 790" in text
+        seen = re.search(r"R\$ \d+", text)
+        return [call("watch_result", met=met, observation="Preço visto: " + (seen.group(0) if seen else "?"),
+                     message="A passagem caiu para R$ 790" if met else "")]
+    if args.get("scheduled"):
+        return reply(f"Tarefa feita na página '{url}'.")
+    if "lista" in ask:
+        adds = names.count("table_add")
+        if names and names[-1] == "table_add" and adds < 3:
+            base = url.split("?")[0]
+            return [call("navigate", url=f"{base}?p={adds + 1}")]
+        if adds < 3:
+            rows = [[a, b] for a, b in re.findall(r"(Cliente \d-\d)\s*\|?\s*(Cidade \d+)", text)]
+            if not rows:
+                rows = [[l.strip(), ""] for l in text.splitlines() if "Cliente" in l][:3]
+                rows = [[r[0], ""] for r in rows]
+            return [call("table_add", **({"columns": ["Nome", "Cidade"]} if adds == 0 else {}), rows=rows,
+                         source=f"página {adds + 1} de 3")]
+        if "table_save" not in names:
+            return [call("table_save", filename="Clientes Teste", summary="3 páginas")]
+        return reply(f"Pronto: tabela salva. Resultados: {tool_contents(rest)[-1]}")
+    if "truco" in ask:
+        if "ecosystem_tools" not in names:
+            return [call("ecosystem_tools", system="chat")]
+        if names.count("ecosystem_read") == 0:
+            return [call("ecosystem_read", tool="chat_contacts_get", arguments={"nome": "Truco"})]
+        if names.count("ecosystem_read") == 1:
+            return [call("ecosystem_read", tool="chat_message_send", arguments={"texto": "oi"})]
+        return reply("Dados: " + " || ".join(tool_contents(rest)[-2:]))
+    if "avise" in ask:
+        if "watch_page" not in names:
+            return [call("watch_page", condition="O preço ficar abaixo de R$ 812 (hoje R$ 845)",
+                         summary="Avisar quando a passagem baixar", every_minutes=5, url=url, reload=True)]
+        return reply("Resultado da vigia: " + tool_contents(rest)[-1])
+    if "programe" in ask:
+        if "schedule_task" not in names:
+            at = (datetime.now() + timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M")
+            return [call("schedule_task", task="Ler o título da página", summary="Ler o título", at=at,
+                         repeat="none", url=url)]
+        return reply("Programação: " + tool_contents(rest)[-1])
+    return reply("Olá! Entendi: " + user["text"])
+
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype="application/json"):
+        data = body.encode() if isinstance(body, str) else json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self._send(204, "")
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        LOG.append(("GET", self.path, self.headers.get("Authorization", ""), None))
+        html = page_html(u.path, parse_qs(u.query))
+        if html:
+            return self._send(200, html, "text/html; charset=utf-8")
+        if u.path == "/api/extensao/info":
+            return self._send(200, {"contract": 1})
+        if u.path == "/api/skills/web-pilot/artifacts":
+            return self._send(200, [{"id": i, "name": r["name"], "artifact_type": "routine"} for i, r in ROUTINES.items()])
+        m = re.match(r"^/api/skills/web-pilot/artifacts/(\d+)$", u.path)
+        if m and int(m.group(1)) in ROUTINES:
+            r = ROUTINES[int(m.group(1))]
+            return self._send(200, {"id": int(m.group(1)), "name": r["name"], "draft": r["content"],
+                                    "published": r["content"], "published_version": 1, "version": 1})
+        if u.path == "/api/ecossistema/leitura/ferramentas":
+            return self._send(200, [{"nome": "chat_contacts_get", "sistema": "chat", "descricao": "Contato",
+                                     "argumentos": {"type": "object"}}])
+        self._send(404, {"detail": "não existe no falso"})
+
+    def do_POST(self):
+        u = urlparse(self.path)
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        auth = self.headers.get("Authorization", "")
+        LOG.append(("POST", u.path, auth, body))
+        if u.path.endswith("/tools/browse_assist_turn"):
+            a = body["arguments"]
+            return self._send(200, {"result": {"ok": True, "text": "", "tool_calls": model(a), "raw": None,
+                                               "usage": {"provider": "nexstudio", "model": "falso",
+                                                         "prompt_tokens": 100, "completion_tokens": 10}}})
+        if u.path == "/api/skills/assisted-browsing/executions/external":
+            EXECUTIONS.append({"auth": auth, "body": body})
+            return self._send(201, {"id": f"e{len(EXECUTIONS)}"})
+        if u.path == "/api/skills/web-pilot/artifacts":
+            i = 7 + len(ROUTINES)
+            ROUTINES[i] = {"name": body["name"], "content": body["content"]}
+            return self._send(201, {"id": i, "name": body["name"], "warnings": []})
+        if re.match(r"^/api/skills/web-pilot/artifacts/\d+/executions/external$", u.path):
+            ROUTINE_RUNS.append({"auth": auth, "body": body})
+            return self._send(201, {"id": "r1"})
+        if u.path == "/api/ecossistema/leitura/chamar":
+            if body["ferramenta"] == "chat_message_send":
+                return self._send(403, {"detail": "muda o outro sistema; só consulta."})
+            return self._send(200, {"ferramenta": body["ferramenta"], "resultado": {"nome": "Truco", "telefone": "5581999"},
+                                    "cortado": False})
+        if u.path == "/api/extensao/tarefas":
+            TASKS["n"] += 1
+            return self._send(200, {"task_token": f"nxt_falso_{TASKS['n']}", "expires_at": time.time() + 86400})
+        if u.path in ("/api/extensao/tarefas/renovar", "/api/extensao/tarefas/cancelar"):
+            return self._send(200, {"expires_at": time.time() + 86400})
+        self._send(404, {"detail": "não existe no falso"})
+
+
+def start(port=8799):
+    srv = ThreadingHTTPServer(("127.0.0.1", port), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
