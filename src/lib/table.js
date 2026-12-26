@@ -5,6 +5,20 @@
 export const MAX_ROWS = 20000;
 export const MAX_KEPT = 500;
 
+// A row comes as a JSON list of texts (the plugin's format since 0.9.3, because Gemini refuses a list of lists) or,
+// from older plugins, as the list itself. Text that is not a JSON list is one row split by tabs.
+function asRow(row) {
+  if (Array.isArray(row)) return row;
+  if (typeof row !== "string") return null;
+  try {
+    const parsed = JSON.parse(row);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {
+    // not JSON: falls through to tabs
+  }
+  return row.split("\t");
+}
+
 export class Table {
   constructor() {
     this.columns = [];
@@ -26,7 +40,7 @@ export class Table {
     } else if (columns.length && columns.join("\u0001") !== this.columns.join("\u0001")) {
       return { content: `Recusado: as colunas mudaram. Use as mesmas: ${this.columns.join(", ")}.`, failed: true };
     }
-    const rows = (Array.isArray(args.rows) ? args.rows : []).filter(Array.isArray);
+    const rows = (Array.isArray(args.rows) ? args.rows : []).map(asRow).filter(Array.isArray);
     const wrong = rows.find((r) => r.length !== this.columns.length);
     if (wrong) {
       return { content: `Recusado: cada linha precisa de ${this.columns.length} valores (uma linha veio com `

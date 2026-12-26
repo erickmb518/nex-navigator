@@ -15,7 +15,7 @@ test("a tabela junta páginas com as mesmas colunas e vira CSV para o Excel", as
     /tem 1/);
   assert.equal(table.add({ columns: ["Nome"], rows: [] }).failed, true);
   assert.equal(table.add({ rows: [["só um"]] }).failed, true);
-  table.add({ rows: [["Bia; Lima", "São \"Paulo\""]] });
+  table.add({ rows: [JSON.stringify(["Bia; Lima", "São \"Paulo\""])] }); // linha como texto JSON (plugin 0.9.3)
   assert.equal(table.csv(), "﻿Nome;Cidade\r\nAna;Recife\r\n\"Bia; Lima\";\"São \"\"Paulo\"\"\"\r\n");
   const saved = [];
   const tools = tableTools(table, async (name, text) => saved.push([name, text.length]));

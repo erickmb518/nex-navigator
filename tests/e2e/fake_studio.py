@@ -79,7 +79,7 @@ def model(args):
             if not rows:
                 rows = [[l.strip(), ""] for l in text.splitlines() if "Cliente" in l][:3]
                 rows = [[r[0], ""] for r in rows]
-            return [call("table_add", **({"columns": ["Nome", "Cidade"]} if adds == 0 else {}), rows=rows,
+            return [call("table_add", **({"columns": ["Nome", "Cidade"]} if adds == 0 else {}), rows=[json.dumps(r) for r in rows],
                          source=f"página {adds + 1} de 3")]
         if "table_save" not in names:
             return [call("table_save", filename="Clientes Teste", summary="3 páginas")]

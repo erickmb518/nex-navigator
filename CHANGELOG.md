@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.9.3 (2026-12-26)
+
+- **Correção:** a planilha aceita cada linha como texto JSON (`["Ana", "Recife"]`), o formato do plugin 0.9.3 (o
+  Gemini recusa lista de listas nas ferramentas). Linha como lista continua aceita; texto que não é JSON vira uma
+  linha separada por tabulação.
+
 ## 0.9.2 (2026-12-26)
 
 - **Correção:** a consulta ao ecossistema manda os argumentos em `arguments_json` (texto JSON), o formato que o
