@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.6.1 (2026-12-26)
+
+- **Tarefas programadas rodam sem a entrada da extensão:** ao programar, a extensão troca a credencial dela pela
+  autorização da tarefa no nexStudio (`nxt_...`, `src/lib/task_auth.js`), guardada com a tarefa. A execução usa só
+  essa autorização, então a tarefa roda depois de a entrada (1 h sem uso, 12 h no máximo) vencer e depois de o
+  navegador reiniciar. A que repete renova a autorização a cada execução; a que termina ou é cancelada a devolve.
+  Depois de Entrar, as tarefas pendentes pedem nova autorização (Sair e mudança de acesso derrubam as antigas).
+  Programadas mostra a tarefa sem autorização. Precisa do nexStudio com a rota `/api/extensao/tarefas`.
+- **Aba para a frente quando a escrita falha:** a tarefa trabalha em segundo plano; se uma escrita ou clique falhar
+  (o WhatsApp Web pode recusar escrita em aba escondida), a aba vem para a frente, a ação é tentada de novo e, no fim,
+  a aba da pessoa volta (`src/lib/foreground.js`). A notificação diz quando isso aconteceu.
+- Programar só até 29 dias à frente (a autorização dura 30).
+
 ## 0.6.0 (2026-12-26)
 
 - **Tarefas programadas:** no modo Agir, o assistente programa uma tarefa para depois (uma vez, todo dia, de segunda a

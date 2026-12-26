@@ -12,7 +12,8 @@ import { LoginError, StudioLogin } from "../lib/studio_login.js";
 import { KEY_NAMES, loadKeys, loadSettings, saveKeys, saveSettings } from "../lib/settings.js";
 import { drawAccount, drawChat, drawPointed, setAiming, setMode, setRunning } from "./view.js";
 import { checkTask, describeWhen, formatNow, MAX_TASKS } from "../lib/schedule.js";
-import { addTask, listTasks, removeTask } from "../lib/scheduler.js";
+import { addTask, authorizePending, listTasks, removeTask } from "../lib/scheduler.js";
+import { authorize } from "../lib/task_auth.js";
 import { drawScheduled } from "./scheduled_view.js";
 import { MAX_POINTED } from "../lib/agent.js";
 
@@ -157,6 +158,19 @@ async function scheduleTask(args, pageUrl, tabId) {
   if (!approved) {
     return { content: "Recusado pela pessoa: não programe. Pergunte o que ela quer mudar.", note: "recusado" };
   }
+  if (settings.server === "studio") { // the task gets its own authorization: it runs after the sign-in ends
+    let answer;
+    try {
+      answer = await authorize(settings, await login.accessToken(), task);
+    } catch (err) {
+      answer = { ok: false, error: err.error || { what: String(err.message || err) } };
+    }
+    if (!answer.ok) {
+      return { content: `Não programei: o nexStudio não autorizou a tarefa (${answer.error.what} `
+        + `${answer.error.fix || ""}). Diga isso à pessoa.`, failed: true };
+    }
+    task.grant = answer.grant;
+  }
   await addTask(task);
   return { content: `Tarefa programada e aprovada: ${describeWhen(task.next, task.repeat)}. Ela roda sozinha nessa `
     + "hora, com o navegador aberto; a pessoa vê e cancela em Programadas (ícone de relógio no alto do painel)." };
@@ -166,7 +180,7 @@ async function openScheduled() {
   drawScheduled(await listTasks(), async (task) => {
     await removeTask(task.id);
     openScheduled();
-  });
+  }, settings.server === "studio");
   $("scheduled").hidden = false;
   $("closeScheduledX").focus();
 }
@@ -222,12 +236,24 @@ async function send() {
   }
 }
 
+/** After Entrar: the scheduled tasks get a new authorization (Sair and changes of access revoke the old ones). */
+async function reauthorize() {
+  const failed = await authorizePending(settings, await login.accessToken());
+  if (failed) {
+    const chat = await chatOf(currentTab);
+    chat.items.push({ kind: "error", error: { what: `${failed} tarefa(s) programada(s) ficaram sem autorização.`,
+      fix: "Confira em Programadas; cancele e programe de novo se precisar." } });
+    redraw();
+  }
+}
+
 async function refreshAccount() {
   const session = settings.server === "studio" ? await login.session() : null;
   drawAccount(settings, session, {
     login: async () => {
       try {
         await login.login();
+        await reauthorize();
       } catch (err) {
         const chat = await chatOf(currentTab);
         chat.items.push({ kind: "error", error: err.error || { what: "A entrada falhou.", why: String(err) } });

@@ -9,7 +9,7 @@ import { plain } from "./sensitive.js";
 export const REPEATS = ["none", "daily", "weekdays", "weekly"];
 export const REPEAT_LABEL = { none: "uma vez", daily: "todo dia", weekdays: "de segunda a sexta", weekly: "toda semana" };
 export const LATE_LIMIT_MS = 15 * 60 * 1000; // a run more late than this (browser closed, computer asleep) is skipped
-export const MAX_AHEAD_MS = 366 * 24 * 3600 * 1000;
+export const MAX_AHEAD_MS = 29 * 24 * 3600 * 1000; // the nexStudio authorization of a task lasts 30 days
 export const MAX_TASKS = 30;
 const WEEKDAYS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
@@ -77,7 +77,9 @@ export function checkTask(args, pageUrl, now = Date.now(), makeId = randomId) {
   if (first < now - 60 * 1000) {
     return { error: `'at' (${a.at}) já passou. Calcule de novo a partir de 'Agora' (${formatNow(new Date(now))}).` };
   }
-  if (first - now > MAX_AHEAD_MS) return { error: "'at' está a mais de um ano daqui." };
+  if (first - now > MAX_AHEAD_MS) {
+    return { error: "'at' está a mais de 29 dias daqui: programe para até 29 dias (ou uma tarefa que repete)." };
+  }
   return { task: { id: makeId(), task: text.slice(0, 2000), summary, repeat, url: url.slice(0, 2000),
     next: Math.max(first, now), created: now, runs: [], done: false } };
 }

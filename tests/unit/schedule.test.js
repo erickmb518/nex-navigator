@@ -25,7 +25,7 @@ test("checkTask accepts a good task and explains what to fix", () => {
   assert.match(checkTask({ ...ARGS, repeat: "hourly" }, "https://x.test/", NOW).error, /repeat/);
   assert.match(checkTask(ARGS, "chrome://extensions", NOW).error, /http/);
   assert.match(checkTask({ ...ARGS, summary: "" }, "https://x.test/", NOW).error, /summary/);
-  assert.match(checkTask({ ...ARGS, at: "2028-01-01T10:00" }, "https://x.test/", NOW).error, /um ano/);
+  assert.match(checkTask({ ...ARGS, at: "2027-02-01T10:00" }, "https://x.test/", NOW).error, /29 dias/);
 });
 
 test("weekdays skip the weekend and repeating tasks find the next run", () => {

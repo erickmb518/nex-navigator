@@ -17,8 +17,11 @@ function time(ms) {
     + `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** Draw the list; `onRemove(task)` cancels a pending task or removes a finished one. */
-export function drawScheduled(tasks, onRemove) {
+/**
+ * Draw the list; `onRemove(task)` cancels a pending task or removes a finished one. With `needsGrant` (nexStudio
+ * mode), a pending task without its authorization says how to get it back.
+ */
+export function drawScheduled(tasks, onRemove, needsGrant = false) {
   const box = $("scheduledList");
   box.replaceChildren();
   if (!tasks.length) {
@@ -36,6 +39,9 @@ export function drawScheduled(tasks, onRemove) {
     item.appendChild(el("p", "task__when", task.done
       ? `Rodou ${REPEAT_LABEL[task.repeat]}`
       : `Próxima: ${describeWhen(task.next, task.repeat)}`));
+    if (needsGrant && !task.done && !task.grant) {
+      item.appendChild(el("p", "task__run task__run--fail", "Sem autorização do nexStudio: clique em Entrar no painel."));
+    }
     item.appendChild(el("p", "task__text", task.task));
     for (const run of (task.runs || []).slice(0, 3)) {
       item.appendChild(el("p", `task__run ${run.ok ? "" : "task__run--fail"}`, `${time(run.at)} · ${run.text}`));

@@ -48,10 +48,16 @@ segundo plano), e mostra uma notificação com o resultado.
   excluir...). Escrever senha ou cartão é sempre recusado.
 - O navegador precisa estar aberto e a extensão conectada ao nexStudio. Se a hora passar com o navegador fechado (mais
   de 15 minutos), aquela vez é pulada e a notificação avisa.
-- A entrada no nexStudio fica só na memória do navegador: depois de fechar e abrir o navegador, clique em **Entrar**
-  de novo para as tarefas rodarem.
+- Cada tarefa recebe do nexStudio uma autorização própria quando você clica em **Programar**: ela roda mesmo depois de
+  a sua entrada na extensão vencer ou de o navegador fechar e abrir. Essa autorização só chama o assistente para
+  aquela tarefa, vale até a hora dela (até 30 dias; a que repete renova a cada execução) e cai quando você cancela a
+  tarefa, clica em **Sair** ou o seu acesso muda. Depois disso, clique em **Entrar**: as tarefas pedem nova
+  autorização sozinhas.
+- A tarefa trabalha com a aba em segundo plano. Se o site recusar a escrita assim (o WhatsApp Web pode recusar), a aba
+  vem para a frente só durante a tarefa e depois a aba em que você estava volta.
+- Programa para até 29 dias à frente (ou uma tarefa que repete).
 - O ícone de relógio no alto do painel abre **Programadas**: próxima execução, últimos resultados e **Cancelar**.
-- Precisa da Navegação Auxiliada 0.6.0 no nexStudio.
+- Precisa da Navegação Auxiliada 0.6.1 no nexStudio.
 
 ## Testar sem o nexStudio (console local)
 

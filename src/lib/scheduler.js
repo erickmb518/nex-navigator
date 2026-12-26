@@ -2,15 +2,17 @@
 //
 // The tasks live in chrome.storage.local ("scheduled"); each pending one has a chrome.alarms alarm "task:<id>".
 // Alarms are armed again when the browser starts. At the time, the task runs in a tab of its site (an open one, or
-// a new tab in the background), with the same assistant loop of the panel, the person's sign-in to nexStudio and no
-// one watching: sensitive actions follow schedule.scopeAllows. A run more than LATE_LIMIT_MS late is skipped. The
-// result goes to the task's history and to a notification.
+// a new tab in the background, brought to the front only when a write needs it: foreground.js), with the same
+// assistant loop of the panel and no one watching: sensitive actions follow schedule.scopeAllows. The model is called
+// with the task's own nexStudio authorization (task_auth.js), so it runs even after the sign-in of the extension
+// ended or the browser restarted. A run more than LATE_LIMIT_MS late is skipped. The result goes to the task's
+// history and to a notification.
 import { Agent } from "./agent.js";
 import { BackendError, callTurn } from "./backend.js";
-import { TabBrowser } from "./browser.js";
+import { ForegroundBrowser } from "./foreground.js";
 import { addRun, describeWhen, formatNow, LATE_LIMIT_MS, nextRun, scopeAllows } from "./schedule.js";
 import { loadKeys, loadSettings, KEY_NAMES } from "./settings.js";
-import { LoginError, StudioLogin } from "./studio_login.js";
+import { authorize, cancel, MAX_MS, renew } from "./task_auth.js";
 
 const KEY = "scheduled";
 const PREFIX = "task:";
@@ -40,7 +42,25 @@ export async function addTask(task) {
 
 export async function removeTask(id) {
   await chrome.alarms.clear(PREFIX + id);
-  await saveTasks((await listTasks()).filter((t) => t.id !== id));
+  const tasks = await listTasks();
+  const gone = tasks.find((t) => t.id === id);
+  await saveTasks(tasks.filter((t) => t.id !== id));
+  if (gone && gone.grant) await cancel(await loadSettings(), gone.grant).catch(() => {});
+}
+
+/**
+ * Ask nexStudio again for the authorization of every pending task (after Entrar: Sair and a change of access revoke
+ * them). `credential` is the extension credential of the new sign-in. Returns how many could not be authorized.
+ */
+export async function authorizePending(settings, credential) {
+  if (settings.server !== "studio") return 0;
+  let failed = 0;
+  for (const task of (await listTasks()).filter((t) => !t.done)) {
+    const answer = await authorize(settings, credential, task);
+    if (!answer.ok) failed += 1;
+    await updateTask(task.id, (t) => ({ ...t, grant: answer.ok ? answer.grant : null }));
+  }
+  return failed;
 }
 
 function arm(task) {
@@ -70,17 +90,23 @@ async function notify(task, title, text) {
   }).catch(() => {});
 }
 
-/** One turn of the model for the unattended run (same route as the panel). */
-function backendFor(settings, login) {
+/** One turn of the model for the unattended run (same route as the panel), with the task's own authorization. */
+function backendFor(settings, task, lost) {
   return {
     async turn(args) {
       try {
         const keys = await loadKeys();
         const name = KEY_NAMES[settings.provider];
-        return await callTurn(settings, args, { token: () => login.accessToken(),
+        return await callTurn(settings, args, { token: async () => task.grant.token,
           keys: name ? { [name]: keys[settings.provider] || "" } : {} });
       } catch (err) {
-        if (err instanceof BackendError || err instanceof LoginError) return { ok: false, error: err.error };
+        if (err instanceof BackendError && err.status === 401) {
+          lost.value = true;
+          return { ok: false, error: { what: "A autorização desta tarefa no nexStudio não vale mais.",
+            why: "Ela cai quando você clica em Sair, quando o seu acesso muda ou quando venceu.",
+            fix: "Abra o painel da extensão e clique em Entrar: as tarefas programadas pedem nova autorização." } };
+        }
+        if (err instanceof BackendError) return { ok: false, error: err.error };
         return { ok: false, error: { what: "Falha inesperada na tarefa programada.", why: String(err.message || err) } };
       }
     },
@@ -103,18 +129,33 @@ export async function runTask(id, now = Date.now()) {
     outcome = await execute(task);
   }
   const following = nextRun(task, task.next, Date.now());
-  const saved = await updateTask(id, (t) => ({ ...addRun(t, { at: Date.now(), ...outcome }),
-    next: following ?? t.next, done: following === null }));
+  const grant = await keepGrant(task, following, outcome.lost);
+  const saved = await updateTask(id, (t) => ({ ...addRun(t, { at: Date.now(), ok: outcome.ok, text: outcome.text }),
+    next: following ?? t.next, done: following === null, grant }));
   if (saved) arm(saved);
   await notify(task, outcome.ok ? "Tarefa Executada" : "Tarefa Não Executada", outcome.text);
 }
 
+/** After a run: renew the authorization of a repeating task, give back the one of a finished task. */
+async function keepGrant(task, following, lost) {
+  if (!task.grant || lost) return null;
+  const settings = await loadSettings();
+  if (following === null) {
+    await cancel(settings, task.grant).catch(() => {});
+    return null;
+  }
+  const expires = await renew(settings, task.grant, Date.now() + MAX_MS).catch(() => null);
+  return expires ? { ...task.grant, expires } : null;
+}
+
 async function execute(task) {
   const settings = await loadSettings();
-  const login = new StudioLogin(settings);
-  if (settings.server === "studio" && !(await login.session())) {
-    return { ok: false, text: "Não rodou: a extensão não estava conectada ao nexStudio. Abra o painel e clique em Entrar." };
+  if (settings.server === "studio" && !task.grant) {
+    return { ok: false, lost: true, text: "Não rodou: a tarefa está sem autorização do nexStudio. Abra o painel da "
+      + "extensão e clique em Entrar: as tarefas programadas pedem nova autorização." };
   }
+  const lost = { value: false };
+  let browser = null;
   const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
   const steps = [];
   let answer = "";
@@ -122,12 +163,12 @@ async function execute(task) {
   let tab = null;
   try {
     tab = await tabFor(task.url);
-    const browser = new TabBrowser(tab.id);
+    browser = new ForegroundBrowser(tab.id);
     if (tab.opened) await browser.waitLoad().catch(() => {});
     await sleep(PAGE_SETTLE_MS);
     const agent = new Agent({
       browser,
-      backend: backendFor(settings, login),
+      backend: backendFor(settings, task, lost),
       approve: async ({ reason }) => scopeAllows(reason, `${task.task} ${task.summary}`),
       context: () => ({ now: formatNow(new Date()), scheduled: true }),
       onEvent: (event) => {
@@ -142,7 +183,11 @@ async function execute(task) {
     error = { what: "A tarefa parou.", why: String(err.message || err) };
   } finally {
     clearInterval(keepAlive);
+    if (browser) await browser.giveBack();
   }
-  if (error) return { ok: false, text: [error.what, error.why, error.fix].filter(Boolean).join(" "), steps };
-  return { ok: true, text: answer || "Feito.", steps };
+  const forward = browser && browser.broughtForward ? " (a aba veio para a frente para escrever)" : "";
+  if (error) {
+    return { ok: false, lost: lost.value, text: [error.what, error.why, error.fix].filter(Boolean).join(" ") + forward };
+  }
+  return { ok: true, text: (answer || "Feito.") + forward };
 }
