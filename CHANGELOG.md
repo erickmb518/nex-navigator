@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.5.1 (2026-12-26)
+
+- Correção: escrever em editores ricos (WhatsApp Web, Slack, Gmail e outros que guardam o texto num modelo próprio).
+  Antes a extensão só trocava o texto do elemento, o editor desfazia a troca e a ação dizia que tinha escrito. Agora
+  ela seleciona o conteúdo do editor e insere o texto como o teclado faz (`insertText`), tenta colar se o editor
+  recusar e confere se o texto apareceu; quando não aparece, a ação falha e diz isso ao assistente.
+
 ## 0.5.0 (2026-12-26)
 
 - **Identidade do nexStudio:** o painel usa o pacote `@nexnation/ui` (cópia em `src/vendor/nexnation-ui/`): tokens,

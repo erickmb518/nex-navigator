@@ -193,7 +193,7 @@ export function describe(ref) {
 }
 
 /** Run one action on the page. Returns {ok, message}. */
-export function act(action, args) {
+export async function act(action, args) {
   const find = (root, ref) => {
     const hit = root.querySelector(`[data-nav-ref="${ref}"]`);
     if (hit) return hit;
@@ -225,6 +225,27 @@ export function act(action, args) {
       if (form.requestSubmit) form.requestSubmit(); else form.submit();
     }
   };
+  // Rich editors (WhatsApp, Slack, Notion, Gmail...) keep the text in their own model and ignore a plain textContent
+  // change. Select the editor's content and insert like the keyboard does (execCommand insertText fires the
+  // beforeinput/input the editors listen to); if the text still is not there, try a paste. Then check the result.
+  const flat = (text) => String(text || "").replace(/\s+/g, " ").trim();
+  const shows = (el, text) => !flat(text) || flat(el.innerText || el.textContent).includes(flat(text).slice(0, 60));
+  const writeEditable = async (el, text) => {
+    el.focus();
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.execCommand("insertText", false, text);
+    await new Promise((done) => setTimeout(done, 80));
+    if (shows(el, text)) return true;
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    await new Promise((done) => setTimeout(done, 80));
+    return shows(el, text);
+  };
   const needRef = () => {
     const el = find(document, args.ref);
     if (!el) throw new Error(`o elemento [${args.ref}] não existe mais; leia a página de novo`);
@@ -243,8 +264,10 @@ export function act(action, args) {
       const el = needRef();
       el.focus?.();
       if (el.isContentEditable) {
-        el.textContent = args.text;
-        fire(el, "input");
+        if (!(await writeEditable(el, String(args.text || "")))) {
+          return { ok: false, message: `o texto não apareceu em [${args.ref}]: o editor desta página recusou a `
+            + "escrita automática; peça à pessoa para escrever ou colar o texto" };
+        }
       } else if ("value" in el) {
         setValue(el, args.text);
       } else {
