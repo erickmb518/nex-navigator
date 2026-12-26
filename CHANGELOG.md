@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.6.0 (2026-12-26)
+
+- **Tarefas programadas:** no modo Agir, o assistente programa uma tarefa para depois (uma vez, todo dia, de segunda a
+  sexta ou toda semana) com a ferramenta `schedule_task` do plugin. A pessoa aprova no painel o que, quando e onde; na
+  hora, o service worker roda a tarefa sozinho (`src/lib/scheduler.js`, alarmes do navegador), numa aba do site, e
+  avisa o resultado numa notificação. Sem ninguém olhando, ação sensível só roda quando é do tipo que a tarefa pede, e
+  senha e cartão nunca (`src/lib/schedule.js`). Lista **Programadas** no cabeçalho do painel, com Cancelar.
+- O assistente recebe a data e a hora locais em cada passo (`now`), para calcular "daqui a 5 minutos".
+- Permissões novas: `alarms` e `notifications`.
+- Versão igual à do plugin a partir desta (precisa da Navegação Auxiliada 0.6.0).
+
 ## 0.5.1 (2026-12-26)
 
 - Correção: escrever em editores ricos (WhatsApp Web, Slack, Gmail e outros que guardam o texto num modelo próprio).

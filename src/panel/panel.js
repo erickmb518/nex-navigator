@@ -11,6 +11,9 @@ import { TabBrowser } from "../lib/browser.js";
 import { LoginError, StudioLogin } from "../lib/studio_login.js";
 import { KEY_NAMES, loadKeys, loadSettings, saveKeys, saveSettings } from "../lib/settings.js";
 import { drawAccount, drawChat, drawPointed, setAiming, setMode, setRunning } from "./view.js";
+import { checkTask, describeWhen, formatNow, MAX_TASKS } from "../lib/schedule.js";
+import { addTask, listTasks, removeTask } from "../lib/scheduler.js";
+import { drawScheduled } from "./scheduled_view.js";
 import { MAX_POINTED } from "../lib/agent.js";
 
 const $ = (id) => document.getElementById(id);
@@ -121,6 +124,8 @@ function makeAgent(tabId, chat) {
       pending = { ...request, tabId, resolve: (ok) => { pending = null; resolve(ok); redraw(); } };
       redraw();
     }),
+    schedule: (args, pageUrl) => scheduleTask(args, pageUrl, tabId),
+    context: () => ({ now: formatNow(new Date()) }),
     onEvent: (event) => {
       if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
       if (event.type === "step_done") {
@@ -134,6 +139,36 @@ function makeAgent(tabId, chat) {
       if (tabId === currentTab) redraw();
     },
   });
+}
+
+/** `schedule_task` of the model: check it, ask the person in the panel, keep it and arm its alarm. */
+async function scheduleTask(args, pageUrl, tabId) {
+  const checked = checkTask(args, pageUrl);
+  if (checked.error) return { content: `Não programei: ${checked.error}`, failed: true };
+  if ((await listTasks()).filter((t) => !t.done).length >= MAX_TASKS) {
+    return { content: `Não programei: a pessoa já tem ${MAX_TASKS} tarefas programadas; peça para cancelar alguma.`,
+      failed: true };
+  }
+  const task = checked.task;
+  const approved = await new Promise((resolve) => {
+    pending = { kind: "schedule", task, tabId, resolve: (ok) => { pending = null; resolve(ok); redraw(); } };
+    redraw();
+  });
+  if (!approved) {
+    return { content: "Recusado pela pessoa: não programe. Pergunte o que ela quer mudar.", note: "recusado" };
+  }
+  await addTask(task);
+  return { content: `Tarefa programada e aprovada: ${describeWhen(task.next, task.repeat)}. Ela roda sozinha nessa `
+    + "hora, com o navegador aberto; a pessoa vê e cancela em Programadas (ícone de relógio no alto do painel)." };
+}
+
+async function openScheduled() {
+  drawScheduled(await listTasks(), async (task) => {
+    await removeTask(task.id);
+    openScheduled();
+  });
+  $("scheduled").hidden = false;
+  $("closeScheduledX").focus();
 }
 
 async function turn(args) {
@@ -173,6 +208,7 @@ async function send() {
   pointed = [];
   chat.items.push({ kind: "user", text, refs: sending.map((p) => ({ label: p.label, role: p.role })) });
   runningTab = tabId;
+  chrome.storage.session.set({ panelBusy: tabId }).catch(() => {}); // a scheduled task waits for the panel
   redraw();
   try {
     await chat.agent.send(text, { mode: settings.mode, provider: settings.provider, model: settings.model }, sending);
@@ -180,6 +216,7 @@ async function send() {
     chat.items.push({ kind: "error", error: { what: "O assistente parou.", why: String(err.message || err) } });
   } finally {
     runningTab = null;
+    chrome.storage.session.remove("panelBusy").catch(() => {});
     persist(tabId, chat);
     redraw();
   }
@@ -274,6 +311,11 @@ $("modeGroup").addEventListener("keydown", (event) => {
   document.querySelector(`#modeGroup [data-mode=${next}]`).focus();
 });
 $("openSettings").addEventListener("click", openSettings);
+$("openScheduled").addEventListener("click", openScheduled);
+$("closeScheduledX").addEventListener("click", () => { $("scheduled").hidden = true; });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.scheduled && !$("scheduled").hidden) openScheduled();
+});
 $("closeSettings").addEventListener("click", () => { $("settings").hidden = true; });
 $("closeSettingsX").addEventListener("click", () => { $("settings").hidden = true; });
 $("saveSettings").addEventListener("click", saveSettingsForm);
@@ -283,6 +325,7 @@ $("provider").addEventListener("change", async () => {
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("settings").hidden) $("settings").hidden = true;
+  if (event.key === "Escape" && !$("scheduled").hidden) $("scheduled").hidden = true;
 });
 
 if (!pinnedTab) {

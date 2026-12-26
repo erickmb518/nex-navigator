@@ -37,6 +37,22 @@ Isso depende de três coisas do nexStudio, descritas em `docs/PEDIDO_PLATAFORMA.
 (`docs/CONTRATO_ENTRADA.md`), a habilidade na versão 0.4.0 e (para o custo aparecer) o registro de uso na rota de
 ferramentas. O nexID não muda.
 
+## Tarefas programadas
+
+No modo **Agir**, peça algo para depois ("mande um oi para o Truco daqui a 5 minutos", "todo dia às 8h, abra o
+relatório e me resuma"). O assistente mostra o que vai fazer, quando e onde, e você clica em **Programar**. Na hora, a
+extensão roda a tarefa sozinha, mesmo com o painel fechado, numa aba do site (a que estiver aberta ou uma nova em
+segundo plano), e mostra uma notificação com o resultado.
+
+- Sem ninguém olhando, uma ação sensível só roda se a tarefa aprovada pede aquele tipo de ação (enviar, comprar,
+  excluir...). Escrever senha ou cartão é sempre recusado.
+- O navegador precisa estar aberto e a extensão conectada ao nexStudio. Se a hora passar com o navegador fechado (mais
+  de 15 minutos), aquela vez é pulada e a notificação avisa.
+- A entrada no nexStudio fica só na memória do navegador: depois de fechar e abrir o navegador, clique em **Entrar**
+  de novo para as tarefas rodarem.
+- O ícone de relógio no alto do painel abre **Programadas**: próxima execução, últimos resultados e **Cancelar**.
+- Precisa da Navegação Auxiliada 0.6.0 no nexStudio.
+
 ## Testar sem o nexStudio (console local)
 
 1. No repositório do plugin (`skill-navigator`), rode `bash dev/rodar_local.sh` (console em `http://127.0.0.1:8792`).

@@ -1,6 +1,7 @@
 // src/lib/agent.js - The assistant loop of one person message: model -> tool -> result, until the model replies.
 //
-// No step limit. The loop stops when the model calls `reply`, when the person presses Stop, or when ten actions in a
+// The same loop runs the scheduled tasks in the service worker (src/lib/scheduler.js), with `approve` answering by the
+// approved task instead of the person. No step limit. The loop stops when the model calls `reply`, when the person presses Stop, or when ten actions in a
 // row fail. Sensitive actions (src/lib/sensitive.js) wait for the person's approval in the panel; a refusal goes back
 // to the model as the tool result. The model call goes to the plugin (`browse_assist_turn`) through nexStudio, so the
 // AI key never reaches the browser. This module has no `chrome` dependency: the panel passes `browser` and `backend`.
@@ -46,6 +47,7 @@ export function describeCall(call) {
     navigate: `Abrir ${a.url || ""}`, go_back: "Voltar", click: `Clicar em [${a.ref}]`,
     type_text: `Escrever em [${a.ref}]`, select_option: `Escolher "${a.option || ""}" em [${a.ref}]`,
     press_key: `Apertar ${a.key || ""}`, wait: "Esperar a página", point_at: `Mostrar "${a.label || a.ref}"`,
+    schedule_task: `Programar "${a.summary || "tarefa"}"`,
   };
   return texts[call.name] || call.name;
 }
@@ -56,6 +58,8 @@ export class Agent {
    *   browser: {snapshot(), act(action, args), describe(ref), navigate(url), back(), wait(seconds), overlay(on)}
    *   backend: {turn(args)} -> plugin answer {ok, text, tool_calls, raw, usage} or {ok:false, error}
    *   approve: async ({action, reason, label}) -> boolean
+   *   schedule: async (args, pageUrl) -> {content, failed?}   (optional: `schedule_task`, approved by the person)
+   *   context: () -> object   (optional: extra arguments of every turn, like {now, scheduled})
    *   onEvent: ({type, ...}) -> void   (step, step_done, answer, error, stopped)
    */
   constructor(deps) {
@@ -116,7 +120,9 @@ export class Agent {
       const pageUrl = this.lastSnap ? this.lastSnap.url : "";
       if (mode === "act") await browser.overlay(true).catch(() => {});
       for (;;) {
-        const answer = await backend.turn({ messages: this.messages, provider, model, mode, page_url: pageUrl });
+        const extra = this.deps.context ? this.deps.context() : {};
+        const answer = await backend.turn({ messages: this.messages, provider, model, mode, page_url: pageUrl,
+          ...extra });
         if (!answer || !answer.ok) {
           this.messages.length = before; // the turn is undone, so the conversation stays valid for the next one
           onEvent({ type: "error", error: (answer && answer.error) || { what: "O assistente não respondeu." } });
@@ -197,6 +203,11 @@ export class Agent {
         }
         await browser.spotlight(pin, String(a.label || ""), POINT_MS);
         return { content: `Mostrei [${a.ref}] à pessoa, destacado na página.` };
+      } else if (call.name === "schedule_task") {
+        if (mode !== "act" || !this.deps.schedule) {
+          return { content: "Recusado: programar tarefas só no modo Agir, com a pessoa no painel.", failed: true };
+        }
+        return await this.deps.schedule(a, this.lastSnap ? this.lastSnap.url : "");
       } else if (call.name === "go_back") {
         await browser.back();
       } else if (call.name === "wait") {

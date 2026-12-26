@@ -90,3 +90,13 @@ button, input, select, textarea { font-family: inherit; }
 .sheet { position: fixed; inset: 0; z-index: 10; padding: var(--space-4); overflow-y: auto; }
 .sheet .nx-modal { max-height: calc(100vh - 32px); }
 .sheet .nx-modal__body { overflow-y: auto; }
+
+/* Programadas: one card per scheduled task. */
+.task { background: var(--surface-2); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+.task__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.task__title { font: 600 13px/20px var(--font-sans); color: var(--text); min-width: 0; }
+.task__when { color: var(--brand-text); font-size: 12px; line-height: 16px; margin: var(--space-1) 0 0; }
+.task__text { color: var(--text-secondary); font-size: 12px; line-height: 18px; margin: var(--space-1) 0 0;
+  white-space: pre-wrap; }
+.task__run { color: var(--text-muted); font-size: 11px; line-height: 16px; margin: var(--space-1) 0 0; }
+.task__run--fail { color: var(--danger); }

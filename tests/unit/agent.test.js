@@ -146,3 +146,22 @@ test("point_at works in ask mode and reply refs are pinned for the answer chips"
   assert.ok(answer.refs[0].pin.startsWith("p"));
   assert.equal(answer.refs[1].pin, "");
 });
+
+test("schedule_task goes to the panel only in Agir, and every turn carries the context", async () => {
+  const backend = scripted([call("schedule_task", { task: "x", summary: "y", at: "2026-12-26T16:21", repeat: "none" }),
+    call("reply", { answer: "Programado." })]);
+  const scheduled = [];
+  const a = new Agent({ browser: fakeBrowser(), backend, onEvent: () => {}, approve: async () => false,
+    schedule: async (args, url) => { scheduled.push([args.summary, url]); return { content: "Tarefa programada." }; },
+    context: () => ({ now: "sábado, 26/12/2026 16:16", scheduled: false }) });
+  await a.send("mande oi daqui a 5 minutos", { mode: "act", provider: "nexstudio", model: "" });
+  assert.deepEqual(scheduled, [["y", "https://loja.test/"]]);
+  assert.equal(backend.seen[0].now, "sábado, 26/12/2026 16:16");
+  assert.equal(backend.seen[1].messages.at(-1).results[0].content, "Tarefa programada.");
+
+  const ask = scripted([call("schedule_task", { task: "x" }), call("reply", { answer: "ok" })]);
+  const b = new Agent({ browser: fakeBrowser(), backend: ask, onEvent: () => {}, approve: async () => false,
+    schedule: async () => { throw new Error("não deveria"); } });
+  await b.send("depois", { mode: "ask", provider: "nexstudio", model: "" });
+  assert.match(ask.seen[1].messages.at(-1).results[0].content, /só no modo Agir/);
+});
