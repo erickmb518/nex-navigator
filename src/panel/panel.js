@@ -16,6 +16,7 @@ import { addTask, authorizePending, listTasks, removeTask } from "../lib/schedul
 import { authorize } from "../lib/task_auth.js";
 import { drawScheduled } from "./scheduled_view.js";
 import { MAX_POINTED } from "../lib/agent.js";
+import { createRoutines } from "./routines.js";
 
 const $ = (id) => document.getElementById(id);
 const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -314,6 +315,7 @@ $("input").addEventListener("keydown", (event) => {
   }
 });
 $("stop").addEventListener("click", () => {
+  routines.stop();
   const chat = chats.get(runningTab);
   if (chat) chat.agent.stop();
   if (pending) pending.resolve(false);
@@ -352,6 +354,7 @@ $("provider").addEventListener("change", async () => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("settings").hidden) $("settings").hidden = true;
   if (event.key === "Escape" && !$("scheduled").hidden) $("scheduled").hidden = true;
+  if (event.key === "Escape" && routines.isOpen()) routines.close();
 });
 
 if (!pinnedTab) {
@@ -366,6 +369,26 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   chats.delete(tabId);
   chrome.storage.session.remove(`chat:${tabId}`).catch(() => {});
   if (tabId === currentTab && !pinnedTab) showTab(await activeTab());
+});
+
+const routines = createRoutines({
+  settings: () => settings,
+  signedIn: async () => settings.server === "studio" && Boolean(await login.session()),
+  token: () => login.accessToken(),
+  liveTab,
+  say: async (tabId, item) => { // item null: only redraw (a step changed)
+    if (tabId === null) return;
+    const chat = await chatOf(tabId);
+    if (item) chat.items.push(item);
+    persist(tabId, chat);
+    if (tabId === currentTab) redraw();
+  },
+  busy: (tabId) => {
+    runningTab = tabId;
+    if (tabId === null) chrome.storage.session.remove("panelBusy").catch(() => {});
+    else chrome.storage.session.set({ panelBusy: tabId }).catch(() => {});
+    redraw();
+  },
 });
 
 setMode(settings.mode);

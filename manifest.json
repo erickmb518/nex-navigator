@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Navegação Auxiliada",
   "short_name": "nex-navigator",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Assistente de navegação da nexNation: conversa sobre a página aberta e age nela com a sua aprovação.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA12yRPt2W2WsdT3Dcxx7n/8F3Gg9nWFZW2oJVIiA1+cLR3W/5H14N75QhfuHdEb8BC4xbDpXS5OHAy6rwuNLEqUEdwt+E/xvY0PLUd46hXxZlPKly9f6VDoalclzJ1poXcMay67drPi1nV3ZhslNmNUM6I2XCp7n32plkDOOPKrSiPCZaXDMyeZPRBSQW+K+ZExgw4/bNVfmhEikEjAwykBdpWQNZ3dTG+xMS8TbwU1dsy6tfUxM8yxPRTTLp/xQzj5SIAK/emqId6VwoBOrBwsIHDaNRo3XIUvgsey5GBbGlz2IOBB4VTqCpnB3TYVarvR1LCfBCWRvPC4zO8Bzc4wIDAQAB",
   "minimum_chrome_version": "116",

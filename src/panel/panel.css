@@ -100,3 +100,16 @@ button, input, select, textarea { font-family: inherit; }
   white-space: pre-wrap; }
 .task__run { color: var(--text-muted); font-size: 11px; line-height: 16px; margin: var(--space-1) 0 0; }
 .task__run--fail { color: var(--danger); }
+
+/* Rotinas: recording bar, steps and fields of a recording */
+.recording { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4);
+  background: var(--danger-soft); font-size: 12px; line-height: 16px; color: var(--text); }
+.recording__dot { width: 8px; height: 8px; border-radius: var(--radius-full, 999px); background: var(--danger); flex: none; }
+.recording__text { flex: 1; min-width: 0; }
+.routine-steps { margin: 0; padding-left: var(--space-5, 20px); display: flex; flex-direction: column; gap: var(--space-1); }
+.routine-step { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.routine-step > * { vertical-align: middle; }
+.routine-step__text { margin-right: var(--space-2); overflow-wrap: anywhere; }
+.routine-param { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); align-items: center; }
+.routine-param .nx-input { grid-column: 2; }
+.routine-param__label { font-size: 12px; line-height: 16px; color: var(--text-secondary); overflow-wrap: anywhere; }

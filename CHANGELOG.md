@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 0.7.0 (2026-12-26)
+
+- **Rotinas do Web Pilot (mostrar uma vez e repetir):** botão **Rotinas** no cabeçalho do painel.
+  - **Gravar:** você faz o caminho na página e a extensão anota cada clique, campo, escolha e Enter
+    (`src/lib/recorder_page.js`), inclusive depois de trocar de página. Ao concluir, cada valor digitado vira um campo
+    da rotina (você desmarca o que deve ficar fixo); senha é sempre campo e nunca é guardada. Seletores só em CSS.
+  - **Salvar:** a gravação vira uma Rotina do Web Pilot em rascunho no nexStudio (`src/lib/recording.js`), com Onde
+    Roda = Navegador da Pessoa. Você revisa e publica no nexStudio.
+  - **Rodar:** as rotinas publicadas para o navegador aparecem na lista. A extensão pede os campos, roda os passos na
+    aba aberta, com os seus logins (`src/lib/routine_runner.js`, formato em `docs/formato-rotina.md` do Web Pilot),
+    e registra a execução no nexStudio (Web Pilot > Execuções, origem Extensão). Captcha, captura de tela e download
+    só rodam no servidor.
+- Precisa do nexStudio com as rotas de rotinas da extensão e do Web Pilot 0.9.6. Depois de atualizar, clique em Sair
+  e Entrar para a extensão receber as permissões novas.
+- Versão igual à do plugin (Navegação Auxiliada 0.7.0).
+
 ## 0.6.1 (2026-12-26)
 
 - **Tarefas programadas rodam sem a entrada da extensão:** ao programar, a extensão troca a credencial dela pela

@@ -59,6 +59,21 @@ segundo plano), e mostra uma notificação com o resultado.
 - O ícone de relógio no alto do painel abre **Programadas**: próxima execução, últimos resultados e **Cancelar**.
 - Precisa da Navegação Auxiliada 0.6.1 no nexStudio.
 
+## Rotinas do Web Pilot
+
+Mostre uma vez, repita quando quiser. No cabeçalho do painel, **Rotinas**:
+
+1. **Gravar:** abra a página onde o caminho começa, clique em Gravar e faça o caminho normalmente. A barra vermelha
+   conta os passos; clique em **Concluir** no fim.
+2. **Revisar:** dê um nome, tire passos que sobraram e marque quais valores mudam a cada vez (viram campos). Senha é
+   sempre campo e nunca é guardada.
+3. **Salvar:** a rotina vai para o Web Pilot do nexStudio como rascunho. Abra, revise e publique por lá.
+4. **Rodar:** as publicadas aparecem em Rotinas; escolha, preencha os campos e rode na aba aberta. O resultado aparece
+   na conversa e a execução fica registrada no nexStudio.
+
+Precisa do Web Pilot 0.9.6 instalado na empresa e das permissões Ler e Editar Habilidades. Captcha, captura de tela e
+download só rodam no servidor do Web Pilot.
+
 ## Testar sem o nexStudio (console local)
 
 1. No repositório do plugin (`skill-navigator`), rode `bash dev/rodar_local.sh` (console em `http://127.0.0.1:8792`).
