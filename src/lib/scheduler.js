@@ -15,6 +15,8 @@ import { loadKeys, loadSettings, KEY_NAMES } from "./settings.js";
 import { authorize, cancel, MAX_MS, renew } from "./task_auth.js";
 import { nextCheck } from "./watch.js";
 import { checkWatch } from "./watch_runner.js";
+import { downloadText, Table, tableTools } from "./table.js";
+import { recordExecution } from "./run_log.js";
 
 const KEY = "scheduled";
 const PREFIX = "task:";
@@ -203,15 +205,18 @@ async function execute(task) {
   let answer = "";
   let error = null;
   let tab = null;
+  let agent = null;
+  const table = new Table();
   try {
     tab = await tabFor(task.url);
     browser = new ForegroundBrowser(tab.id);
     if (tab.opened) await browser.waitLoad().catch(() => {});
     await sleep(PAGE_SETTLE_MS);
-    const agent = new Agent({
+    agent = new Agent({
       browser,
       backend: backendFor(settings, task, lost),
       approve: async ({ reason }) => scopeAllows(reason, `${task.task} ${task.summary}`),
+      tools: tableTools(table, downloadText),
       context: () => ({ now: formatNow(new Date()), scheduled: true }),
       onEvent: (event) => {
         if (event.type === "step_done") steps.push(`${event.ok ? "✓" : "✕"} ${event.text}`);
@@ -226,6 +231,10 @@ async function execute(task) {
   } finally {
     clearInterval(keepAlive);
     if (browser) await browser.giveBack();
+  }
+  if (agent && task.grant && !lost.value) {
+    await recordExecution(settings, async () => task.grant.token, { trace: agent.trace, request: task.task, table,
+      answer, error, scheduled: true, mode: "act" });
   }
   const forward = browser && browser.broughtForward ? " (a aba veio para a frente para escrever)" : "";
   if (error) {

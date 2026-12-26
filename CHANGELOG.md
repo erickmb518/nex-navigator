@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 0.9.0 (2026-12-26)
+
+- **Execuções no nexStudio:** cada conversa e cada tarefa programada vira uma execução da habilidade em Habilidades →
+  Execuções ("No Navegador"), com o pedido, a resposta, as páginas, os passos, as ações recusadas, os tokens e a
+  tabela extraída (`src/lib/run_log.js`, `src/lib/studio_api.js`). As conferências das vigias não entram.
+- **Extrair para planilha:** "pegue todos os clientes desta lista, passando pelas 12 páginas". O assistente junta as
+  linhas página a página (`table_add`) e baixa um CSV que abre direto no Excel (`table_save`, separador `;`), que
+  também fica guardado na execução do nexStudio (até 500 linhas) (`src/lib/table.js`). Nova permissão: Downloads.
+- **Dados do ecossistema:** "cadastre este lead do nexSpot neste portal", "responda com os dados do cliente do
+  nexChat". O assistente consulta os outros sistemas da nexNation que a sua empresa usa, pelo nexStudio e só em
+  leitura (`ecosystem_tools`, `ecosystem_read`). Preencher o portal continua no modo Agir, com a sua aprovação.
+- **Voz:** botão de microfone ao lado de Enviar. Você fala, o texto aparece enquanto você fala e vai sozinho quando
+  você para; a resposta a uma mensagem falada é lida em voz alta. Clicar de novo para de ouvir ou de falar. Na
+  primeira vez, uma aba pede a permissão do microfone (`src/panel/voice.js`, `mic.html`).
+- Precisa da Navegação Auxiliada 0.9.0 e do nexStudio com as rotas novas. Versão igual à do plugin.
+
 ## 0.8.0 (2026-12-26)
 
 - **Vigias ("me avise quando..."):** em qualquer modo, peça "me avise quando o preço desta passagem cair", "quando o

@@ -59,6 +59,15 @@ segundo plano), e mostra uma notificação com o resultado.
 - O ícone de relógio no alto do painel abre **Programadas**: próxima execução, últimos resultados e **Cancelar**.
 - Precisa da Navegação Auxiliada 0.6.1 no nexStudio.
 
+## Planilhas, ecossistema e voz
+
+- "Pegue todos os clientes desta lista, passando pelas 12 páginas": o assistente junta as linhas e baixa um CSV
+  (abre no Excel). A tabela também fica na execução do nexStudio.
+- "Cadastre este lead do nexSpot neste portal": o assistente consulta os outros sistemas da nexNation da sua empresa
+  (só leitura) e preenche no modo Agir, com a sua aprovação.
+- Microfone: fale em vez de escrever; a resposta é lida em voz alta.
+- Tudo o que o assistente faz aparece em Habilidades → Execuções, no nexStudio, com o custo em tokens.
+
 ## Vigias
 
 Peça "me avise quando...", em qualquer modo: "quando o preço desta passagem cair", "quando o Truco responder", "quando

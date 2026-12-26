@@ -17,6 +17,10 @@ import { authorize } from "../lib/task_auth.js";
 import { drawScheduled } from "./scheduled_view.js";
 import { MAX_POINTED } from "../lib/agent.js";
 import { createRoutines } from "./routines.js";
+import { downloadText, Table, tableTools } from "../lib/table.js";
+import { ecosystemHandlers } from "../lib/studio_api.js";
+import { recordExecution } from "../lib/run_log.js";
+import { createVoice } from "./voice.js";
 import { checkWatch, describeWatch } from "../lib/watch.js";
 
 const $ = (id) => document.getElementById(id);
@@ -129,7 +133,7 @@ function makeAgent(tabId, chat) {
     }),
     schedule: (args, pageUrl) => scheduleTask(args, pageUrl, tabId),
     watch: (args, pageUrl) => scheduleTask(args, pageUrl, tabId, checkWatch),
-    context: () => ({ now: formatNow(new Date()) }),
+    context: () => ({ now: formatNow(new Date()), ecosystem: settings.server === "studio" }),
     onEvent: (event) => {
       if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
       if (event.type === "step_done") {
@@ -235,11 +239,23 @@ async function send() {
   runningTab = tabId;
   chrome.storage.session.set({ panelBusy: tabId }).catch(() => {}); // a scheduled task waits for the panel
   redraw();
+  const table = new Table();
+  const token = () => login.accessToken();
+  chat.agent.deps.tools = { ...tableTools(table, downloadText),
+    ...(settings.server === "studio" ? ecosystemHandlers(settings, token) : {}) };
+  const from = chat.items.length;
+  const byVoice = voice.spoken();
   try {
     await chat.agent.send(text, { mode: settings.mode, provider: settings.provider, model: settings.model }, sending);
   } catch (err) {
     chat.items.push({ kind: "error", error: { what: "O assistente parou.", why: String(err.message || err) } });
   } finally {
+    const added = chat.items.slice(from);
+    const failure = added.find((i) => i.kind === "error");
+    const bot = added.filter((i) => i.kind === "bot").pop();
+    if (byVoice) voice.speak(bot ? bot.text : failure ? failure.error.what : "");
+    recordExecution(settings, token, { trace: chat.agent.trace, request: text, mode: settings.mode, table,
+      answer: bot ? bot.text : "", error: failure ? failure.error : null, stopped: !bot && !failure });
     runningTab = null;
     chrome.storage.session.remove("panelBusy").catch(() => {});
     persist(tabId, chat);
@@ -317,6 +333,7 @@ async function saveSettingsForm() {
 }
 
 $("send").addEventListener("click", send);
+const voice = createVoice({ onFinal: () => send() });
 $("aim").addEventListener("click", aim);
 $("input").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {

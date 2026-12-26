@@ -49,6 +49,8 @@ export function describeCall(call) {
     press_key: `Apertar ${a.key || ""}`, wait: "Esperar a página", point_at: `Mostrar "${a.label || a.ref}"`,
     schedule_task: `Programar "${a.summary || "tarefa"}"`, watch_page: `Vigiar "${a.summary || "página"}"`,
     watch_result: a.met ? "Condição aconteceu" : "Conferir a condição",
+    table_add: `Juntar ${(a.rows || []).length} linha(s) à tabela`, table_save: `Baixar ${a.filename || "tabela"}.csv`,
+    ecosystem_tools: "Ver consultas do ecossistema", ecosystem_read: `Consultar ${a.tool || "outro sistema"}`,
   };
   return texts[call.name] || call.name;
 }
@@ -61,6 +63,7 @@ export class Agent {
    *   approve: async ({action, reason, label}) -> boolean
    *   schedule: async (args, pageUrl) -> {content, failed?}   (optional: `schedule_task`, approved by the person)
    *   watch: async (args, pageUrl) -> {content, failed?}      (optional: `watch_page`, approved by the person)
+   *   tools: {name: async (args) -> {content, failed?}}       (optional: table_*, ecosystem_*)
    *   context: () -> object   (optional: extra arguments of every turn, like {now, scheduled})
    *   onEvent: ({type, ...}) -> void   (step, step_done, answer, error, stopped)
    */
@@ -71,6 +74,17 @@ export class Agent {
     this.stopRequested = false;
     this.running = false;
     this.pins = 0;
+    this.trace = null;
+  }
+
+  /** What the last `send` did, for the execution in nexStudio (run_log.js). */
+  newTrace() {
+    this.trace = { started: Date.now(), steps: 0, pages: new Map(), refused: [], prompt: 0, completion: 0,
+      provider: "", model: "" };
+  }
+
+  seen(snap) {
+    if (snap && snap.url && this.trace && this.trace.pages.size < 50) this.trace.pages.set(snap.url, snap.title || "");
   }
 
   newPin() {
@@ -101,11 +115,13 @@ export class Agent {
     this.stopRequested = false;
     const before = this.messages.length;
     const { browser, backend, onEvent } = this.deps;
+    this.newTrace();
     let failures = 0;
     try {
       const user = { role: "user", text };
       try {
         this.lastSnap = await browser.snapshot();
+        this.seen(this.lastSnap);
         user.page = pageView(this.lastSnap);
       } catch (err) {
         this.lastSnap = null;
@@ -125,6 +141,12 @@ export class Agent {
         const extra = this.deps.context ? this.deps.context() : {};
         const answer = await backend.turn({ messages: this.messages, provider, model, mode, page_url: pageUrl,
           ...extra });
+        if (answer && answer.usage) {
+          this.trace.prompt += answer.usage.prompt_tokens || 0;
+          this.trace.completion += answer.usage.completion_tokens || 0;
+          this.trace.provider = answer.usage.provider || provider || "";
+          this.trace.model = answer.usage.model || model || "";
+        }
         if (!answer || !answer.ok) {
           this.messages.length = before; // the turn is undone, so the conversation stays valid for the next one
           onEvent({ type: "error", error: (answer && answer.error) || { what: "O assistente não respondeu." } });
@@ -161,6 +183,9 @@ export class Agent {
           }
           onEvent({ type: "step", text: describeCall(call) });
           const result = await this.run(call, mode);
+          this.trace.steps += 1;
+          if (result.note === "recusado") this.trace.refused.push({ action: call.name, target: describeCall(call),
+            reason: "Recusado pela pessoa" });
           failures = result.failed ? failures + 1 : 0;
           onEvent({ type: "step_done", text: describeCall(call), ok: !result.failed, note: result.note || "" });
           results.push({ id: call.id, name: call.name, ...(result.page ? { page: result.page } : {}),
@@ -195,6 +220,14 @@ export class Agent {
     const ACT = ["click", "type_text", "select_option", "press_key", "wait"];
     if (ACT.includes(call.name) && mode !== "act") {
       return { content: "Recusado: o modo Perguntar só lê. Peça à pessoa para trocar para Agir.", failed: true };
+    }
+    const own = this.deps.tools && this.deps.tools[call.name];
+    if (own) {
+      try {
+        return await own(a);
+      } catch (err) {
+        return { content: `Falhou: ${err.message}`, failed: true };
+      }
     }
     try {
       if (call.name === "read_page") {
@@ -237,6 +270,7 @@ export class Agent {
       }
       if (READS_PAGE.has(call.name)) {
         this.lastSnap = await browser.snapshot();
+        this.seen(this.lastSnap);
         return { page: pageView(this.lastSnap) };
       }
       return { content: "Feito." };
