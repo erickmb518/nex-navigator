@@ -1,0 +1,329 @@
+/* @nexnation/ui — gerado por scripts/build.mjs a partir de src/tokens.json. Não edite à mão. */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #141211;
+  --surface-1: #1c1917;
+  --surface-2: #24201e;
+  --surface-3: #302b28;
+  --field: #2a2522;
+  --field-hover: #332d2a;
+  --border-subtle: #2c2724;
+  --border: #78716c;
+  --text: #f5f5f4;
+  --text-secondary: #d6d3d1;
+  --text-muted: #a8a29e;
+  --text-disabled: #78716c;
+  --orange-50: #fff7ed;
+  --orange-100: #ffedd5;
+  --orange-200: #fed7aa;
+  --orange-300: #fdba74;
+  --orange-400: #fb923c;
+  --orange-500: #f97316;
+  --orange-600: #ea580c;
+  --orange-700: #c2410c;
+  --orange-800: #9a3412;
+  --orange-900: #7c2d12;
+  --orange-950: #431407;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --brand: var(--orange-500);
+  --brand-text: var(--orange-400);
+  --brand-soft: #f9731624;
+  --brand-tint: var(--orange-900);
+  --wordmark-nex: var(--orange-500);
+  --action: var(--orange-700);
+  --action-hover: var(--orange-800);
+  --on-action: #ffffff;
+  --on-danger: #ffffff;
+  --focus-ring: var(--orange-400);
+  --success: #34d399;
+  --success-soft: #10b98124;
+  --warning: #fbbf24;
+  --warning-soft: #f59e0b24;
+  --danger: #f87171;
+  --danger-soft: #ef444424;
+  --danger-fill: #b91c1c;
+  --info: #60a5fa;
+  --info-soft: #3b82f624;
+  --overlay: #000000b3;
+  --scrollbar-thumb: #3b3531;
+  --scrollbar-thumb-hover: #57504b;
+  --scrollbar-thumb-active: #78716c;
+  --shadow-sm: 0 1px 2px #00000066;
+  --shadow-md: 0 8px 24px #00000080;
+  --shadow-lg: 0 24px 48px #000000a6;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --surface-0: #fafaf9;
+  --surface-1: #ffffff;
+  --surface-2: #f5f5f4;
+  --surface-3: #e7e5e4;
+  --field: #efedeb;
+  --field-hover: #e7e4e1;
+  --border-subtle: #e7e5e4;
+  --border: #8a817a;
+  --text: #1c1917;
+  --text-secondary: #44403c;
+  --text-muted: #6b625c;
+  --text-disabled: #a8a29e;
+  --brand: var(--orange-500);
+  --brand-text: var(--orange-700);
+  --brand-soft: var(--orange-100);
+  --brand-tint: var(--orange-200);
+  --wordmark-nex: var(--orange-600);
+  --action: var(--orange-700);
+  --action-hover: var(--orange-800);
+  --focus-ring: var(--orange-700);
+  --success: #047857;
+  --success-soft: #d1fae5;
+  --warning: #92400e;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --overlay: #1c191780;
+  --scrollbar-thumb: #d6d3d1;
+  --scrollbar-thumb-hover: #a8a29e;
+  --shadow-sm: 0 1px 2px #1c19171a;
+  --shadow-md: 0 8px 24px #1c19171f;
+  --shadow-lg: 0 24px 48px #1c191729;
+}
+[data-product="nexchat"] {
+  --brand: #5e9def;
+  --brand-text: #5e9def;
+  --brand-soft: #252b35;
+  --brand-tint: #263f60;
+  --wordmark-nex: #5e9def;
+  --action: #5e9def;
+  --action-hover: #6ba5f0;
+  --on-action: #1c1917;
+  --focus-ring: #5e9def;
+}
+[data-theme="light"][data-product="nexchat"] {
+  --brand: #5e9def;
+  --brand-text: #426ea7;
+  --brand-soft: #e7f0fd;
+  --brand-tint: #cfe2fa;
+  --wordmark-nex: #558dd7;
+  --action: #5e9def;
+  --action-hover: #6ba5f0;
+  --on-action: #1c1917;
+  --focus-ring: #558dd7;
+}
+[data-product="nexspot"] {
+  --brand: #52d19c;
+  --brand-text: #52d19c;
+  --brand-soft: #24332a;
+  --brand-tint: #21543e;
+  --wordmark-nex: #52d19c;
+  --action: #52d19c;
+  --action-hover: #60d5a4;
+  --on-action: #1c1917;
+  --focus-ring: #52d19c;
+}
+[data-theme="light"][data-product="nexspot"] {
+  --brand: #52d19c;
+  --brand-text: #317d5e;
+  --brand-soft: #e5f8f0;
+  --brand-tint: #cbf1e1;
+  --wordmark-nex: #3d9b73;
+  --action: #52d19c;
+  --action-hover: #60d5a4;
+  --on-action: #1c1917;
+  --focus-ring: #3d9b73;
+}
+[data-product="nextalk"] {
+  --brand: #7d81ed;
+  --brand-text: #8286ee;
+  --brand-soft: #2a2835;
+  --brand-tint: #32345f;
+  --wordmark-nex: #7d81ed;
+  --action: #7d81ed;
+  --action-hover: #878bee;
+  --on-action: #1c1917;
+  --focus-ring: #7d81ed;
+}
+[data-theme="light"][data-product="nextalk"] {
+  --brand: #7d81ed;
+  --brand-text: #5f62b4;
+  --brand-soft: #ececfc;
+  --brand-tint: #d8d9fa;
+  --wordmark-nex: #7d81ed;
+  --action: #7d81ed;
+  --action-hover: #878bee;
+  --on-action: #1c1917;
+  --focus-ring: #7d81ed;
+}
+[data-product="nexstudio"] {
+  --brand: #fdd556;
+  --brand-text: #fdd556;
+  --brand-soft: #3c3320;
+  --brand-tint: #655522;
+  --wordmark-nex: #fdd556;
+  --action: #fdd556;
+  --action-hover: #fdd864;
+  --on-action: #1c1917;
+  --focus-ring: #fdd556;
+}
+[data-theme="light"][data-product="nexstudio"] {
+  --brand: #fdd556;
+  --brand-text: #7e6a2b;
+  --brand-soft: #fff9e6;
+  --brand-tint: #fef2cc;
+  --wordmark-nex: #a28837;
+  --action: #fdd556;
+  --action-hover: #fdd864;
+  --on-action: #1c1917;
+  --focus-ring: #a28837;
+}
+[data-product="nexapps"] {
+  --brand: #fb913c;
+  --brand-text: #fb913c;
+  --brand-soft: #3b2a1c;
+  --brand-tint: #643a18;
+  --wordmark-nex: #fb913c;
+  --action: #fb913c;
+  --action-hover: #fb9a4c;
+  --on-action: #1c1917;
+  --focus-ring: #fb913c;
+}
+[data-theme="light"][data-product="nexapps"] {
+  --brand: #fb913c;
+  --brand-text: #a15d26;
+  --brand-soft: #feeee2;
+  --brand-tint: #fedec4;
+  --wordmark-nex: #ce7731;
+  --action: #fb913c;
+  --action-hover: #fb9a4c;
+  --on-action: #1c1917;
+  --focus-ring: #ce7731;
+}
+[data-product="nexn2n"] {
+  --brand: #f05252;
+  --brand-text: #f15c5c;
+  --brand-soft: #3a211f;
+  --brand-tint: #602121;
+  --wordmark-nex: #f05252;
+  --action: #f05252;
+  --action-hover: #f16060;
+  --on-action: #1c1917;
+  --focus-ring: #f05252;
+}
+[data-theme="light"][data-product="nexn2n"] {
+  --brand: #f05252;
+  --brand-text: #b63e3e;
+  --brand-soft: #fde5e5;
+  --brand-tint: #facbcb;
+  --wordmark-nex: #f05252;
+  --action: #f05252;
+  --action-hover: #f16060;
+  --on-action: #1c1917;
+  --focus-ring: #f05252;
+}
+[data-product="nexadmin"] {
+  --brand: #38bdf8;
+  --brand-text: #38bdf8;
+  --brand-soft: #1c2b35;
+  --brand-tint: #1a4259;
+  --wordmark-nex: #38bdf8;
+  --action: #38bdf8;
+  --action-hover: #56c8f9;
+  --on-action: #1c1917;
+  --focus-ring: #38bdf8;
+}
+[data-theme="light"][data-product="nexadmin"] {
+  --brand: #38bdf8;
+  --brand-text: #0369a1;
+  --brand-soft: #e0f2fe;
+  --brand-tint: #bae6fd;
+  --wordmark-nex: #0284c7;
+  --action: #38bdf8;
+  --action-hover: #56c8f9;
+  --on-action: #1c1917;
+  --focus-ring: #0284c7;
+}
+[data-product="nexmeet"] {
+  --brand: #e879f9;
+  --brand-text: #e879f9;
+  --brand-soft: #35213a;
+  --brand-tint: #582864;
+  --wordmark-nex: #e879f9;
+  --action: #e879f9;
+  --action-hover: #ee8efb;
+  --on-action: #1c1917;
+  --focus-ring: #e879f9;
+}
+[data-theme="light"][data-product="nexmeet"] {
+  --brand: #e879f9;
+  --brand-text: #a21caf;
+  --brand-soft: #fae8ff;
+  --brand-tint: #f5d0fe;
+  --wordmark-nex: #c026d3;
+  --action: #e879f9;
+  --action-hover: #ee8efb;
+  --on-action: #1c1917;
+  --focus-ring: #c026d3;
+}
+[data-product="nexid"] {
+  --brand: #f97316;
+  --brand-text: #fb923c;
+  --brand-soft: #331c10;
+  --brand-tint: #5c290c;
+  --wordmark-nex: #f97316;
+  --action: #f97316;
+  --action-hover: #fb923c;
+  --on-action: #1c1917;
+  --focus-ring: #fb923c;
+}
+[data-theme="light"][data-product="nexid"] {
+  --brand: #f97316;
+  --brand-text: #c2410c;
+  --brand-soft: #fff3e6;
+  --brand-tint: #fed7aa;
+  --wordmark-nex: #ea580c;
+  --action: #f97316;
+  --action-hover: #fb923c;
+  --on-action: #1c1917;
+  --focus-ring: #c2410c;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 64px;
+  --topbar-height: 56px;
+  --content-max: 1440px;
+  --control-height: 36px;
+  --coach-width: 420px;
+  --coach-min: 360px;
+  --coach-expanded: 680px;
+  --coach-max: 860px;
+  --font-display: "Google Sans Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Google Sans Flex", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.nx-type-display { font-family: var(--font-display); font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.02em; }
+.nx-type-title-lg { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 700; letter-spacing: -0.01em; }
+.nx-type-title { font-family: var(--font-display); font-size: 18px; line-height: 26px; font-weight: 700; }
+.nx-type-title-sm { font-family: var(--font-display); font-size: 15px; line-height: 22px; font-weight: 700; }
+.nx-type-body-lg { font-family: var(--font-sans); font-size: 15px; line-height: 24px; font-weight: 400; }
+.nx-type-body { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 400; }
+.nx-type-body-strong { font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 600; }
+.nx-type-body-sm { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; }
+.nx-type-label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; }
+.nx-type-overline { font-family: var(--font-sans); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.nx-type-metric { font-family: var(--font-mono); font-size: 28px; line-height: 32px; font-weight: 600; }
+.nx-type-data { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 500; }
+.nx-type-code { font-family: var(--font-mono); font-size: 13px; line-height: 20px; font-weight: 400; }

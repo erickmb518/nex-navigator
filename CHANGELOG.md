@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.5.0 (2026-12-26)
+
+- **Identidade do nexStudio:** o painel usa o pacote `@nexnation/ui` (cópia em `src/vendor/nexnation-ui/`): tokens,
+  fontes Google Sans Flex e JetBrains Mono servidas pela extensão, botões, campos, seletor de modo e janela de
+  configurações `nx-*`, logotipo do nexStudio no cabeçalho e cor do produto (`data-product="nexstudio"`, amarelo).
+- **Tema comum da nexNation:** o painel segue o cookie `nexnation-theme` de nexnation.ai (escuro ou claro, o mesmo de
+  todos os produtos) e acompanha a troca na hora. Sem escolha, fica no escuro. Permissão nova: `cookies`, só para ler
+  esse valor.
+- Conta com avatar de iniciais; marcações na página (apontar e destacar) na cor do nexStudio, com contorno escuro para
+  aparecer em páginas claras.
+
 ## 0.4.2 (2026-12-24)
 
 - A janela de **Entrar** sempre abre pequena (480 x 720) e centralizada sobre o navegador. Antes o Chrome escolhia o

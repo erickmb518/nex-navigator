@@ -13,10 +13,10 @@ export function pick(pickId) {
   const box = document.createElement("div");
   box.id = BOX;
   box.setAttribute("aria-hidden", "true");
-  box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #7c5cff;"
-    + "background:rgba(124,92,255,.12);border-radius:4px;display:none;box-sizing:border-box";
+  box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #fdd556;outline:1px solid #1c1917;"
+    + "background:rgba(253,213,86,.16);border-radius:4px;display:none;box-sizing:border-box";
   const tag = document.createElement("div");
-  tag.style.cssText = "position:absolute;left:-2px;bottom:100%;margin-bottom:4px;background:#7c5cff;color:#fff;"
+  tag.style.cssText = "position:absolute;left:-2px;bottom:100%;margin-bottom:4px;background:#fdd556;color:#1c1917;"
     + "font:12px/1.4 system-ui,sans-serif;padding:2px 6px;border-radius:4px;white-space:nowrap;max-width:320px;"
     + "overflow:hidden;text-overflow:ellipsis";
   box.appendChild(tag);
@@ -158,12 +158,12 @@ export function spotlight(pinId, label, ms) {
   const box = document.createElement("div");
   box.id = ID;
   box.setAttribute("aria-hidden", "true");
-  box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:3px solid #7c5cff;"
+  box.style.cssText = "position:fixed;pointer-events:none;z-index:2147483647;border:3px solid #fdd556;outline:1px solid #1c1917;"
     + "border-radius:6px;box-shadow:0 0 0 4000px rgba(0,0,0,.18);box-sizing:border-box;transition:opacity .3s";
   if (label) {
     const tag = document.createElement("div");
     tag.textContent = String(label).slice(0, 40);
-    tag.style.cssText = "position:absolute;left:-3px;bottom:100%;margin-bottom:6px;background:#7c5cff;color:#fff;"
+    tag.style.cssText = "position:absolute;left:-3px;bottom:100%;margin-bottom:6px;background:#fdd556;color:#1c1917;"
       + "font:600 12px/1.4 system-ui,sans-serif;padding:3px 8px;border-radius:4px;white-space:nowrap";
     box.appendChild(tag);
   }

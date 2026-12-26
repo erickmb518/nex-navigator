@@ -275,6 +275,7 @@ $("modeGroup").addEventListener("keydown", (event) => {
 });
 $("openSettings").addEventListener("click", openSettings);
 $("closeSettings").addEventListener("click", () => { $("settings").hidden = true; });
+$("closeSettingsX").addEventListener("click", () => { $("settings").hidden = true; });
 $("saveSettings").addEventListener("click", saveSettingsForm);
 $("server").addEventListener("change", toggleServer);
 $("provider").addEventListener("change", async () => {

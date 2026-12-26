@@ -294,7 +294,7 @@ export function overlay(on) {
   const frame = document.createElement("div");
   frame.id = id;
   frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;inset:0;border:3px solid #7c5cff;border-radius:4px;pointer-events:none;"
+  frame.style.cssText = "position:fixed;inset:0;border:3px solid #fdd556;outline:1px solid #1c1917;outline-offset:-4px;border-radius:4px;pointer-events:none;"
     + "z-index:2147483647;box-sizing:border-box";
   document.documentElement.appendChild(frame);
 }

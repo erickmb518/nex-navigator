@@ -133,8 +133,8 @@ function approvalCard(pending) {
   if (pending.text) lines.push(`Texto: "${pending.text.slice(0, 300)}"`);
   card.appendChild(el("div", "card__text", lines.join("\n")));
   const actions = el("div", "card__actions");
-  const refuse = el("button", "btn btn--sm", "Recusar");
-  const accept = el("button", "btn btn--primary btn--sm", "Aprovar");
+  const refuse = el("button", "nx-btn nx-btn--secondary nx-btn--sm", "Recusar");
+  const accept = el("button", "nx-btn nx-btn--primary nx-btn--sm", "Aprovar");
   refuse.dataset.approval = "no";
   accept.dataset.approval = "yes";
   refuse.addEventListener("click", () => pending.resolve(false));
@@ -143,6 +143,12 @@ function approvalCard(pending) {
   card.appendChild(actions);
   queueMicrotask(() => accept.focus());
   return card;
+}
+
+/** Up to two initials of a name or e-mail, for the avatar. */
+export function initials(text) {
+  const words = String(text).split("@")[0].split(/[\s._-]+/).filter(Boolean);
+  return words.slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 }
 
 /** The account line: who is signed in (nexStudio mode) or the console address (local mode). */
@@ -155,14 +161,17 @@ export function drawAccount(settings, session, handlers) {
   }
   if (session) {
     const who = [session.name || session.email, session.tenant].filter(Boolean).join(" · ");
+    const avatar = el("span", "nx-avatar account__avatar", initials(session.name || session.email || ""));
+    avatar.setAttribute("aria-hidden", "true");
+    box.appendChild(avatar);
     box.appendChild(el("span", "account__who", who || "Conectado"));
-    const out = el("button", "btn btn--sm", "Sair");
+    const out = el("button", "nx-btn nx-btn--ghost nx-btn--sm", "Sair");
     out.addEventListener("click", handlers.logout);
     box.appendChild(out);
     return;
   }
   box.appendChild(el("span", "account__who", "Entre pelo nexStudio para usar o assistente."));
-  const login = el("button", "btn btn--primary btn--sm", "Entrar");
+  const login = el("button", "nx-btn nx-btn--primary nx-btn--sm", "Entrar");
   login.id = "login";
   login.addEventListener("click", handlers.login);
   box.appendChild(login);
