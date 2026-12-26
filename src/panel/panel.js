@@ -17,6 +17,7 @@ import { authorize } from "../lib/task_auth.js";
 import { drawScheduled } from "./scheduled_view.js";
 import { MAX_POINTED } from "../lib/agent.js";
 import { createRoutines } from "./routines.js";
+import { checkWatch, describeWatch } from "../lib/watch.js";
 
 const $ = (id) => document.getElementById(id);
 const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -127,6 +128,7 @@ function makeAgent(tabId, chat) {
       redraw();
     }),
     schedule: (args, pageUrl) => scheduleTask(args, pageUrl, tabId),
+    watch: (args, pageUrl) => scheduleTask(args, pageUrl, tabId, checkWatch),
     context: () => ({ now: formatNow(new Date()) }),
     onEvent: (event) => {
       if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
@@ -143,9 +145,13 @@ function makeAgent(tabId, chat) {
   });
 }
 
-/** `schedule_task` of the model: check it, ask the person in the panel, keep it and arm its alarm. */
-async function scheduleTask(args, pageUrl, tabId) {
-  const checked = checkTask(args, pageUrl);
+/**
+ * `schedule_task` (or `watch_page`, with `check` = checkWatch) of the model: check it, ask the person in the panel,
+ * keep it and arm its alarm.
+ */
+async function scheduleTask(args, pageUrl, tabId, check = checkTask) {
+  const watching = check === checkWatch;
+  const checked = check(args, pageUrl);
   if (checked.error) return { content: `Não programei: ${checked.error}`, failed: true };
   if ((await listTasks()).filter((t) => !t.done).length >= MAX_TASKS) {
     return { content: `Não programei: a pessoa já tem ${MAX_TASKS} tarefas programadas; peça para cancelar alguma.`,
@@ -173,6 +179,10 @@ async function scheduleTask(args, pageUrl, tabId) {
     task.grant = answer.grant;
   }
   await addTask(task);
+  if (watching) {
+    return { content: `Vigia aprovada: confere ${describeWatch(task)} e avisa numa notificação quando acontecer. A `
+      + "pessoa vê e cancela em Programadas (ícone de relógio no alto do painel)." };
+  }
   return { content: `Tarefa programada e aprovada: ${describeWhen(task.next, task.repeat)}. Ela roda sozinha nessa `
     + "hora, com o navegador aberto; a pessoa vê e cancela em Programadas (ícone de relógio no alto do painel)." };
 }

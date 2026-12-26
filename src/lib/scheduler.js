@@ -13,6 +13,8 @@ import { ForegroundBrowser } from "./foreground.js";
 import { addRun, describeWhen, formatNow, LATE_LIMIT_MS, nextRun, scopeAllows } from "./schedule.js";
 import { loadKeys, loadSettings, KEY_NAMES } from "./settings.js";
 import { authorize, cancel, MAX_MS, renew } from "./task_auth.js";
+import { nextCheck } from "./watch.js";
+import { checkWatch } from "./watch_runner.js";
 
 const KEY = "scheduled";
 const PREFIX = "task:";
@@ -122,6 +124,10 @@ export async function runTask(id, now = Date.now()) {
     chrome.alarms.create(PREFIX + id, { when: now + 60 * 1000 });
     return;
   }
+  if (task.kind === "watch") {
+    await runWatch(task);
+    return;
+  }
   let outcome;
   if (now - task.next > LATE_LIMIT_MS) {
     outcome = { ok: false, text: `Não rodou: o navegador estava fechado às ${describeWhen(task.next)}.` };
@@ -136,6 +142,41 @@ export async function runTask(id, now = Date.now()) {
   await notify(task, outcome.ok ? "Tarefa Executada" : "Tarefa Não Executada", outcome.text);
 }
 
+/**
+ * One check of a watch: notify only when the condition happened (the watch ends) or when it gives up at `until`.
+ * A failed check is kept in the history; the person is notified of the first failure in a row only.
+ */
+async function runWatch(task) {
+  const settings = await loadSettings();
+  const lost = { value: false };
+  let check;
+  if (settings.server === "studio" && !task.grant) {
+    lost.value = true;
+    check = { error: { what: "A vigia está sem autorização do nexStudio.",
+      fix: "Abra o painel da extensão e clique em Entrar: as vigias pedem nova autorização." } };
+  } else {
+    const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
+    try {
+      check = await checkWatch(task, backendFor(settings, task, lost), settings);
+    } finally {
+      clearInterval(keepAlive);
+    }
+  }
+  const failed = Boolean(check.error);
+  const text = failed ? [check.error.what, check.error.why, check.error.fix].filter(Boolean).join(" ")
+    : check.met ? (check.message || check.observation || "Aconteceu.") : check.observation || "Ainda não.";
+  const following = check.met ? null : nextCheck(task, task.next, Date.now());
+  const grant = await keepGrant(task, following, lost.value);
+  const firstFailure = failed && (task.runs[0] ? task.runs[0].ok : true);
+  const saved = await updateTask(task.id, (t) => ({ ...addRun(t, { at: Date.now(), ok: !failed, met: Boolean(check.met), text }),
+    last: failed ? t.last : (check.observation || t.last), checks: (t.checks || 0) + 1,
+    next: following ?? t.next, done: following === null, met: Boolean(check.met), grant }));
+  if (saved) arm(saved);
+  if (check.met) await notify(task, "Aconteceu", text);
+  else if (following === null) await notify(task, "Vigia Encerrada", `Não aconteceu até o fim do prazo. Última conferência: ${task.last || text}`);
+  else if (firstFailure) await notify(task, "Vigia com Problema", `${text} Ela tenta de novo na próxima conferência.`);
+}
+
 /** After a run: renew the authorization of a repeating task, give back the one of a finished task. */
 async function keepGrant(task, following, lost) {
   if (!task.grant || lost) return null;
@@ -144,6 +185,7 @@ async function keepGrant(task, following, lost) {
     await cancel(settings, task.grant).catch(() => {});
     return null;
   }
+  if (task.kind === "watch") return task.grant; // authorized until the watch gives up: nothing to renew
   const expires = await renew(settings, task.grant, Date.now() + MAX_MS).catch(() => null);
   return expires ? { ...task.grant, expires } : null;
 }

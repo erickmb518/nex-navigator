@@ -12,6 +12,7 @@ export const MAX_MS = 30 * 24 * 3600 * 1000;
 
 /** Until when (ms) the task needs its authorization: its run plus the late margin, or 30 days when it repeats. */
 export function neededUntil(task, now = Date.now()) {
+  if (task.kind === "watch") return Math.min(task.until + LATE_LIMIT_MS, now + MAX_MS); // a watch: until it gives up
   return task.repeat === "none" ? task.next + LATE_LIMIT_MS : now + MAX_MS;
 }
 

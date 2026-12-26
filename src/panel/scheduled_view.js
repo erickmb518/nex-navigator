@@ -1,6 +1,7 @@
 // src/panel/scheduled_view.js - The Programadas sheet: the person's scheduled tasks, when each runs next, the last
 // results and a button to cancel (or remove a finished one). Everything is set as text.
 import { describeWhen, REPEAT_LABEL } from "../lib/schedule.js";
+import { describeWatch, watchCardLines } from "../lib/watch.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -26,23 +27,32 @@ export function drawScheduled(tasks, onRemove, needsGrant = false) {
   box.replaceChildren();
   if (!tasks.length) {
     box.appendChild(el("p", "hint", "Nenhuma tarefa programada. No modo Agir, peça algo para depois, como "
-      + "\"mande um oi para o Truco daqui a 5 minutos\"."));
+      + "\"mande um oi para o Truco daqui a 5 minutos\". Para ser avisado, peça \"me avise quando o preço "
+      + "cair\"."));
     return;
   }
   for (const task of tasks) {
     const item = el("article", "task");
     const head = el("div", "task__head");
     head.appendChild(el("span", "task__title", task.summary));
-    const badge = el("span", `nx-badge ${task.done ? "" : "nx-badge--info"}`, task.done ? "Concluída" : "Programada");
-    head.appendChild(badge);
+    const watch = task.kind === "watch";
+    const label = watch ? (task.done ? (task.met ? "Aconteceu" : "Encerrada") : "Vigiando")
+      : task.done ? "Concluída" : "Programada";
+    const tone = task.done ? (task.met ? "nx-badge--success" : "") : "nx-badge--info";
+    head.appendChild(el("span", `nx-badge ${tone}`, label));
     item.appendChild(head);
-    item.appendChild(el("p", "task__when", task.done
-      ? `Rodou ${REPEAT_LABEL[task.repeat]}`
-      : `Próxima: ${describeWhen(task.next, task.repeat)}`));
+    if (watch) {
+      item.appendChild(el("p", "task__when", task.done ? `${task.checks || 0} conferência(s)`
+        : `Confere ${describeWatch(task)}`));
+    } else {
+      item.appendChild(el("p", "task__when", task.done
+        ? `Rodou ${REPEAT_LABEL[task.repeat]}`
+        : `Próxima: ${describeWhen(task.next, task.repeat)}`));
+    }
     if (needsGrant && !task.done && !task.grant) {
       item.appendChild(el("p", "task__run task__run--fail", "Sem autorização do nexStudio: clique em Entrar no painel."));
     }
-    item.appendChild(el("p", "task__text", task.task));
+    item.appendChild(el("p", "task__text", watch ? `Avisar quando: ${task.condition}` : task.task));
     for (const run of (task.runs || []).slice(0, 3)) {
       item.appendChild(el("p", `task__run ${run.ok ? "" : "task__run--fail"}`, `${time(run.at)} · ${run.text}`));
     }
@@ -61,10 +71,11 @@ export function drawScheduled(tasks, onRemove, needsGrant = false) {
 export function scheduleCard(pending) {
   const card = el("div", "card card--warn");
   card.setAttribute("role", "alertdialog");
-  card.setAttribute("aria-label", "Programar tarefa");
-  card.appendChild(el("div", "card__title", "Programar Tarefa?"));
   const t = pending.task;
-  card.appendChild(el("div", "card__text", [
+  const watch = t.kind === "watch";
+  card.setAttribute("aria-label", watch ? "Vigiar página" : "Programar tarefa");
+  card.appendChild(el("div", "card__title", watch ? "Vigiar Página?" : "Programar Tarefa?"));
+  card.appendChild(el("div", "card__text", watch ? watchCardLines(t).join("\n") : [
     t.summary,
     `Quando: ${describeWhen(t.next, t.repeat)}`,
     `Onde: ${new URL(t.url).host}`,
@@ -74,7 +85,7 @@ export function scheduleCard(pending) {
   ].join("\n")));
   const actions = el("div", "card__actions");
   const refuse = el("button", "nx-btn nx-btn--secondary nx-btn--sm", "Recusar");
-  const accept = el("button", "nx-btn nx-btn--primary nx-btn--sm", "Programar");
+  const accept = el("button", "nx-btn nx-btn--primary nx-btn--sm", watch ? "Vigiar" : "Programar");
   refuse.dataset.approval = "no";
   accept.dataset.approval = "yes";
   refuse.addEventListener("click", () => pending.resolve(false));

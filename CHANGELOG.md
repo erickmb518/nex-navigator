@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 0.8.0 (2026-12-26)
+
+- **Vigias ("me avise quando..."):** em qualquer modo, peça "me avise quando o preço desta passagem cair", "quando o
+  Truco responder" ou "quando sair o boleto". O assistente lê a página, propõe a vigia e você aprova no cartão
+  **Vigiar Página?** (o que, onde, de quanto em quanto tempo, até quando).
+  - A extensão confere a página sozinha (a cada 5, 15, 30, 60 ou 180 minutos, por até 7 dias), só lendo, com a IA
+    (`src/lib/watch.js`, `src/lib/watch_runner.js`). A notificação sai só quando a condição acontece, e aí a vigia
+    termina; também avisa quando o prazo acaba e na primeira falha seguida.
+  - Página que só muda ao recarregar (preço, portal): cada conferência abre o endereço numa aba escondida e fecha.
+    Página que se atualiza sozinha (WhatsApp Web): lê a aba que você já tem aberta, sem recarregar.
+  - A vigia usa a autorização própria do nexStudio, como as tarefas programadas, e aparece em **Programadas** com
+    Cancelar, a situação (Vigiando, Aconteceu, Encerrada) e as últimas conferências.
+- Precisa da Navegação Auxiliada 0.8.0 (clique em Atualizar na habilidade). Versão igual à do plugin.
+
 ## 0.7.0 (2026-12-26)
 
 - **Rotinas do Web Pilot (mostrar uma vez e repetir):** botão **Rotinas** no cabeçalho do painel.

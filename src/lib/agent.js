@@ -47,7 +47,8 @@ export function describeCall(call) {
     navigate: `Abrir ${a.url || ""}`, go_back: "Voltar", click: `Clicar em [${a.ref}]`,
     type_text: `Escrever em [${a.ref}]`, select_option: `Escolher "${a.option || ""}" em [${a.ref}]`,
     press_key: `Apertar ${a.key || ""}`, wait: "Esperar a página", point_at: `Mostrar "${a.label || a.ref}"`,
-    schedule_task: `Programar "${a.summary || "tarefa"}"`,
+    schedule_task: `Programar "${a.summary || "tarefa"}"`, watch_page: `Vigiar "${a.summary || "página"}"`,
+    watch_result: a.met ? "Condição aconteceu" : "Conferir a condição",
   };
   return texts[call.name] || call.name;
 }
@@ -59,6 +60,7 @@ export class Agent {
    *   backend: {turn(args)} -> plugin answer {ok, text, tool_calls, raw, usage} or {ok:false, error}
    *   approve: async ({action, reason, label}) -> boolean
    *   schedule: async (args, pageUrl) -> {content, failed?}   (optional: `schedule_task`, approved by the person)
+   *   watch: async (args, pageUrl) -> {content, failed?}      (optional: `watch_page`, approved by the person)
    *   context: () -> object   (optional: extra arguments of every turn, like {now, scheduled})
    *   onEvent: ({type, ...}) -> void   (step, step_done, answer, error, stopped)
    */
@@ -137,7 +139,16 @@ export class Agent {
         const results = [];
         let replied = null;
         let replyRefs = [];
+        let watched = false;
         for (const call of calls) {
+          if (call.name === "watch_result") { // the end of a check of a watch (scheduler.js)
+            const w = call.args || {};
+            onEvent({ type: "watch", met: w.met === true, observation: String(w.observation || "").slice(0, 300),
+              message: String(w.message || "").slice(0, 200) });
+            watched = true;
+            results.push({ id: call.id, name: call.name, content: "Conferência registrada." });
+            continue;
+          }
           if (call.name === "reply") {
             replied = String((call.args || {}).answer || answer.text || "");
             replyRefs = await this.pinRefs((call.args || {}).refs);
@@ -160,6 +171,7 @@ export class Agent {
           onEvent({ type: "answer", text: replied, refs: replyRefs });
           return;
         }
+        if (watched) return;
         if (this.stopRequested) {
           onEvent({ type: "stopped" });
           return;
@@ -208,6 +220,9 @@ export class Agent {
           return { content: "Recusado: programar tarefas só no modo Agir, com a pessoa no painel.", failed: true };
         }
         return await this.deps.schedule(a, this.lastSnap ? this.lastSnap.url : "");
+      } else if (call.name === "watch_page") {
+        if (!this.deps.watch) return { content: "Recusado: vigiar só com a pessoa no painel.", failed: true };
+        return await this.deps.watch(a, this.lastSnap ? this.lastSnap.url : "");
       } else if (call.name === "go_back") {
         await browser.back();
       } else if (call.name === "wait") {

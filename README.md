@@ -59,6 +59,14 @@ segundo plano), e mostra uma notificação com o resultado.
 - O ícone de relógio no alto do painel abre **Programadas**: próxima execução, últimos resultados e **Cancelar**.
 - Precisa da Navegação Auxiliada 0.6.1 no nexStudio.
 
+## Vigias
+
+Peça "me avise quando...", em qualquer modo: "quando o preço desta passagem cair", "quando o Truco responder", "quando
+sair o boleto no portal". Você aprova o cartão **Vigiar Página?** e a extensão confere a página de tempos em tempos (de
+5 em 5 minutos a de 3 em 3 horas, por até 7 dias), só lendo. A notificação sai quando a condição acontece; a vigia
+termina aí. Cada conferência usa a IA, então prefira intervalos de 15 minutos ou mais. O navegador precisa estar
+aberto. A vigia fica em **Programadas**, onde você cancela.
+
 ## Rotinas do Web Pilot
 
 Mostre uma vez, repita quando quiser. No cabeçalho do painel, **Rotinas**:
