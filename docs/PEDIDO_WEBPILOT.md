@@ -73,3 +73,29 @@ grava e, quando precisa da sessão da pessoa, executa.
 3. Há passos que o Web Pilot quer proibir em rotina que roda na extensão? Por exemplo, `solve_captcha` por serviço
    pago, ou `download` acima de algum tamanho.
 4. Algum plano de mudar o formato de `steps` nas próximas versões?
+
+## Respostas do Web Pilot (2026-12-26)
+
+1. **`options.run_on`:** aceito com esse nome e lugar. Valores `"server"` (padrão) e `"browser_extension"`.
+   - `browser_extension` exige `engine: "browser"`.
+   - O servidor recusa com `RUNS_IN_EXTENSION` antes de abrir o navegador.
+   - No editor: "Onde Roda", com as opções Servidor e Navegador da Pessoa.
+   - `options.recorded_with` também aceito, como texto informativo que o editor só mostra.
+2. **Seletores e valores:**
+   - No motor `browser`, o seletor vai direto para o Playwright: CSS (padrão), `text=`, `xpath=` e `//`.
+   - `text=Entrar` não diferencia maiúsculas, ignora espaços extras e aceita trecho do texto.
+   - `text="Entrar"`, com aspas, é exato: diferencia maiúsculas e exige o texto inteiro.
+   - **A extensão aceita CSS e `text=` e recusa xpath**, porque o Estúdio grava só esses dois.
+   - `{{params.*}}` é resolvido no início da execução. `{{vars.*}}` é resolvido na hora do passo, com o que um passo
+     anterior guardou; usar uma var antes de ela ser guardada é erro.
+   - O `timeout_ms` do passo vence o `options.timeout_ms` da rotina. Passo `optional` que falha fica `skipped` e a
+     rotina segue. `state` aceita `visible` (padrão), `hidden` e `attached`.
+3. **Proibido na extensão:**
+   - `solve_captcha`: a parte secreta fica em Segredos, só no plugin. A pessoa digita o código.
+   - `download` acima de 20 MB.
+   - O resultado tem no máximo 200 KB.
+   - Proxy e `options.ai_model` não se aplicam.
+4. **Formato:** sem mudança planejada em `steps`. Mudança que quebre rotinas vira versão nova com aviso no
+   CHANGELOG, e `docs/formato-rotina.md` passa a ser o contrato.
+
+Situação: o Web Pilot ainda não implementou. Está esperando o sim do usuário e avisa quando a versão sair.
