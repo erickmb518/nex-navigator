@@ -88,14 +88,14 @@ def model(args):
         if "ecosystem_tools" not in names:
             return [call("ecosystem_tools", system="chat")]
         if names.count("ecosystem_read") == 0:
-            return [call("ecosystem_read", tool="chat_contacts_get", arguments={"nome": "Truco"})]
+            return [call("ecosystem_read", tool="chat_contacts_get", arguments_json='{"nome": "Truco"}')]
         if names.count("ecosystem_read") == 1:
             return [call("ecosystem_read", tool="chat_message_send", arguments={"texto": "oi"})]
         return reply("Dados: " + " || ".join(tool_contents(rest)[-2:]))
     if "avise" in ask:
         if "watch_page" not in names:
             return [call("watch_page", condition="O preço ficar abaixo de R$ 812 (hoje R$ 845)",
-                         summary="Avisar quando a passagem baixar", every_minutes=5, url=url, reload=True)]
+                         summary="Avisar quando a passagem baixar", every_minutes="5", url=url, reload=True)]
         return reply("Resultado da vigia: " + tool_contents(rest)[-1])
     if "programe" in ask:
         if "schedule_task" not in names:

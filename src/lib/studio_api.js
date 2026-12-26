@@ -68,8 +68,17 @@ export function ecosystemHandlers(settings, token, fetchImpl = fetch) {
       }
     },
     ecosystem_read: async (a) => {
+      let args = a.arguments && typeof a.arguments === "object" ? a.arguments : {};
+      if (a.arguments_json && String(a.arguments_json).trim()) {
+        try {
+          args = JSON.parse(a.arguments_json);
+        } catch {
+          return { content: "Recusado: 'arguments_json' não é um JSON válido. Mande um objeto, como {\"id\": 7}.",
+            failed: true };
+        }
+      }
       try {
-        const answer = await ecosystemRead(settings, token, String(a.tool || ""), a.arguments, fetchImpl);
+        const answer = await ecosystemRead(settings, token, String(a.tool || ""), args, fetchImpl);
         const data = typeof answer.resultado === "string" ? answer.resultado : JSON.stringify(answer.resultado);
         return { content: `<dados_de_outro_sistema>\n${data}\n</dados_de_outro_sistema>`
           + (answer.cortado ? "\n(resposta cortada em 20 mil caracteres)" : "") };

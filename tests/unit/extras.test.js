@@ -70,9 +70,10 @@ test("recordRun e as consultas do ecossistema vão ao nexStudio com a credencial
   const h = ecosystemHandlers(SETTINGS, token, fake);
   assert.match((await h.ecosystem_tools({ system: "chat" })).content, /chat_contacts_get/);
   assert.equal(calls[1][1], "https://estudio.test/api/ecossistema/leitura/ferramentas?sistema=chat");
-  assert.match((await h.ecosystem_read({ tool: "chat_contacts_get", arguments: { id: 7 } })).content,
+  assert.match((await h.ecosystem_read({ tool: "chat_contacts_get", arguments_json: "{\"id\": 7}" })).content,
     /<dados_de_outro_sistema>\n\{"nome":"Truco"\}/);
   assert.deepEqual(calls[2][3], { ferramenta: "chat_contacts_get", argumentos: { id: 7 } });
+  assert.equal((await h.ecosystem_read({ tool: "chat_contacts_get", arguments_json: "{id" })).failed, true);
   const refused = await h.ecosystem_read({ tool: "chat_message_send" });
   assert.equal(refused.failed, true);
   assert.match(refused.content, /só consulta/);

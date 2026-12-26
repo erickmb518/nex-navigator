@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.9.2 (2026-12-26)
+
+- **Correção:** a consulta ao ecossistema manda os argumentos em `arguments_json` (texto JSON), o formato que o
+  plugin 0.9.2 declara para a IA do nexStudio; `arguments` como objeto continua aceito. JSON inválido é recusado com
+  o que mandar.
+
 ## 0.9.1 (2026-12-26)
 
 - **Correção:** a tarefa programada rodava em qualquer aba do mesmo site, mesmo numa página diferente da programada
