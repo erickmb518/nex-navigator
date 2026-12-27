@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.9.4 (2026-12-27)
+
+- **Correção:** a leitura da página diz quem mandou cada mensagem em apps de conversa (WhatsApp Web), como
+  "Mensagem de [21:33, 26/12/2026] Truco:". Sem isso a vigia "me avise quando ele responder" confundia a resposta com
+  a mensagem da própria pessoa quando as duas tinham o mesmo texto e a mesma hora. Teste de ponta a ponta novo.
+
 ## 0.9.3 (2026-12-26)
 
 - **Correção:** a planilha aceita cada linha como texto JSON (`["Ana", "Recife"]`), o formato do plugin 0.9.3 (o

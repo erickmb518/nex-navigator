@@ -25,6 +25,10 @@ def page_html(path, query):
         <label>Telefone <input id=tel></label><button id=ok type=button
         onclick="document.getElementById('r').textContent='Salvo: '+document.getElementById('nome').value">Salvar</button>
         <p id=r></p></body></html>"""
+    if path == "/conversa":
+        return """<html><head><title>Conversa</title></head><body><h1>Truco</h1>
+        <div data-pre-plain-text="[21:33, 26/12/2026] Erick: "><span>Oi</span></div>
+        <div data-pre-plain-text="[21:33, 26/12/2026] Truco: "><span>Oi</span></div></body></html>"""
     return None
 
 
@@ -103,6 +107,8 @@ def model(args):
             return [call("schedule_task", task="Ler o título da página", summary="Ler o título", at=at,
                          repeat="none", url=url)]
         return reply("Programação: " + tool_contents(rest)[-1])
+    if "quem mandou" in ask:
+        return reply("Página: " + " / ".join(l for l in text.splitlines() if "Mensagem de" in l))
     return reply("Olá! Entendi: " + user["text"])
 
 

@@ -137,6 +137,9 @@ export function snapshot() {
           continue;
         }
       }
+      // chat apps (WhatsApp Web) keep who sent each message and when only in this attribute: "[21:33, 26/12] Truco: "
+      const sender = el.getAttribute("data-pre-plain-text");
+      if (sender) lines.push(`Mensagem de ${clean(sender, 120).replace(/:\s*$/, "")}:`);
       const heading = /^H[1-6]$/.test(el.tagName) ? el.tagName[1] : "";
       if (heading) {
         lines.push(`${"#".repeat(Number(heading))} ${clean(el.innerText, MAX_TEXT)}`);

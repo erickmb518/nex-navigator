@@ -1,6 +1,6 @@
 {
   "name": "nex-navigator",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "private": true,
   "description": "Extensão de navegador Navegação Auxiliada (nexNation): assistente no painel lateral.",
   "type": "module",

@@ -91,6 +91,13 @@ def main(only):
             check("planilha: 3 páginas visitadas", ex and len(ex[-1]["body"]["result"]["pages"]) >= 3,
                   json.dumps(ex[-1]["body"]["result"]["pages"]) if ex else "")
 
+            # 2b. Conversa: o leitor diz quem mandou cada mensagem (WhatsApp Web)
+            page_c, panel_c, _ = open_pair("/conversa")
+            out = say(panel_c, "quem mandou a última mensagem?")
+            check("conversa: remetente de cada mensagem", "Mensagem de [21:33, 26/12/2026] Truco" in out
+                  and "Mensagem de [21:33, 26/12/2026] Erick" in out, out[-300:])
+            page_c.close(); panel_c.close()
+
             # 3. Ecossistema
             out = say(panel, "pegue os dados do Truco no nexChat")
             check("ecossistema: consulta trouxe dados", "5581999" in out, out[-300:])
