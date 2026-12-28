@@ -10,6 +10,7 @@ ROUTINES = {}       # id -> {name, content}
 ROUTINE_RUNS = []
 TASKS = {"n": 0}
 PRICE = {"value": "R$ 845"}
+CALLS = {"n": 0}
 
 
 def page_html(path, query):
@@ -25,6 +26,11 @@ def page_html(path, query):
         <label>Telefone <input id=tel></label><button id=ok type=button
         onclick="document.getElementById('r').textContent='Salvo: '+document.getElementById('nome').value">Salvar</button>
         <p id=r></p></body></html>"""
+    if path == "/ligacao":
+        state = "Em chamada 00:05" if CALLS["n"] >= 3 else ("Não atendida" if CALLS["n"] else "Sem ligações")
+        return f"""<html><head><title>Patricia</title></head><body><h1>Patricia</h1><p id=s>{state}</p>
+        <button type=button onclick="fetch('/ligar',{{method:'POST'}}).then(()=>location.reload())">Ligação de voz</button>
+        </body></html>"""
     if path == "/conversa":
         return """<html><head><title>Conversa</title></head><body><h1>Truco</h1>
         <div data-pre-plain-text="[21:33, 26/12/2026] Erick: "><span>Oi</span></div>
@@ -66,6 +72,13 @@ def model(args):
     names = [c["name"] for c in done]
     ask = user["text"].lower()
     reply = lambda answer: [call("reply", answer=answer)]
+    if args.get("watch") and "atendida" in args["watch"]:
+        met = "Em chamada" in text
+        return [call("watch_result", met=met, observation=re.search(r"(Em chamada \S+|Não atendida|Sem ligações)", text).group(0))]
+    if args.get("batch_row") and "Tentativa" in user["text"]:
+        if "click" not in names:
+            return [call("click", ref=int(re.search(r"\[(\d+)\][^\n]*Ligação de voz", text).group(1)))]
+        return [call("row_result", ok=True, note="Chamando")]
     if args.get("watch"):
         met = "R$ 790" in text
         seen = re.search(r"R\$ \d+", text)
@@ -83,6 +96,11 @@ def model(args):
             tab = re.search(r"\[(\d+)\] Voo GRU-REC", listed)
             return [call("tab_read", tab=int(tab.group(1)) if tab else 0)]
         return reply("Comparação: " + text.replace("\n", " / ")[:300])
+    if "ligue" in ask:
+        if "repeat_task" not in names:
+            return [call("repeat_task", task="Clique em Ligação de voz", summary="Ligar para Patricia até atender",
+                         stop_when="A ligação foi atendida (aparece Em chamada)", every_seconds=30, max_times=5)]
+        return reply("Repetição: " + tool_contents(rest)[-1])
     if "olhe a tela" in ask:
         if "see_screen" not in names:
             return [call("see_screen", why="ver o título")]
@@ -215,6 +233,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(403, {"detail": "muda o outro sistema; só consulta."})
             return self._send(200, {"ferramenta": body["ferramenta"], "resultado": {"nome": "Truco", "telefone": "5581999"},
                                     "cortado": False})
+        if u.path == "/ligar":
+            CALLS["n"] += 1
+            return self._send(200, {"ok": True})
         if u.path == "/api/extensao/tarefas":
             TASKS["n"] += 1
             return self._send(200, {"task_token": f"nxt_falso_{TASKS['n']}", "expires_at": time.time() + 86400})

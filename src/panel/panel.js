@@ -24,6 +24,7 @@ import { createVoice } from "./voice.js";
 import { checkWatch, describeWatch } from "../lib/watch.js";
 import { tabTools } from "../lib/tabs.js";
 import { runBatchFlow } from "./batch_flow.js";
+import { runRepeatFlow } from "./repeat_flow.js";
 import { createAttach } from "./attach.js";
 
 const $ = (id) => document.getElementById(id);
@@ -161,11 +162,11 @@ function ask(request) {
   });
 }
 
-/** `batch_start` of the model in the conversation of `tabId` (src/panel/batch_flow.js). */
-function batchHandler(tabId, chat, table) {
+/** `batch_start` or `repeat_task` of the model in the conversation of `tabId` (batch_flow.js, repeat_flow.js). */
+function flowHandler(flow, tabId, chat, table) {
   return (args) => {
     const steps = { kind: "steps", batch: true, steps: [] };
-    return runBatchFlow(args, {
+    return flow(args, {
       tabId, settings, turn, table, lastTable: chat.lastTable, attached: attach.get(tabId),
       ask: (card) => ask({ ...card, tabId }),
       approve: (request) => ask({ ...request, tabId }),
@@ -270,7 +271,8 @@ async function send() {
   const table = new Table();
   const token = () => login.accessToken();
   chat.agent.deps.tools = { ...tableTools(table, downloadText), ...tabTools(tabId),
-    batch_start: batchHandler(tabId, chat, table),
+    batch_start: flowHandler(runBatchFlow, tabId, chat, table),
+    repeat_task: flowHandler(runRepeatFlow, tabId, chat, table),
     ...(settings.server === "studio" ? ecosystemHandlers(settings, token) : {}) };
   const note = attach.note(tabId);
   const from = chat.items.length;

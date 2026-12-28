@@ -8,6 +8,26 @@ function el(tag, className, text) {
   return node;
 }
 
+/** The card of `repeat_task` (lines from repeat.repeatCardLines). */
+export function repeatCard(pending) {
+  const card = el("div", "card card--warn");
+  card.setAttribute("role", "alertdialog");
+  card.setAttribute("aria-label", "Aprovar repetição");
+  card.appendChild(el("div", "card__title", "Repetir Tarefa?"));
+  card.appendChild(el("div", "card__text", pending.lines.filter(Boolean).join("\n")));
+  const actions = el("div", "card__actions");
+  const refuse = el("button", "nx-btn nx-btn--secondary nx-btn--sm", "Recusar");
+  const accept = el("button", "nx-btn nx-btn--primary nx-btn--sm", "Repetir");
+  refuse.dataset.approval = "no";
+  accept.dataset.approval = "yes";
+  refuse.addEventListener("click", () => pending.resolve(false));
+  accept.addEventListener("click", () => pending.resolve(true));
+  actions.append(refuse, accept);
+  card.appendChild(actions);
+  queueMicrotask(() => accept.focus());
+  return card;
+}
+
 export function batchCard(pending) {
   const start = pending.stage === "start";
   const card = el("div", "card card--warn");

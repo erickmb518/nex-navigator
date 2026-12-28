@@ -3,7 +3,7 @@
 // Everything from the model or a page is set as text or through renderMarkdown (escaped), never as raw HTML.
 import { renderMarkdown } from "../lib/markdown.js";
 import { scheduleCard } from "./scheduled_view.js";
-import { batchCard } from "./batch_view.js";
+import { batchCard, repeatCard } from "./batch_view.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -24,7 +24,7 @@ export function drawChat(items, pending, working = false, handlers = {}) {
   }
   for (const item of items) chat.appendChild(drawItem(item, handlers));
   if (pending) {
-    const card = { schedule: scheduleCard, batch: batchCard }[pending.kind] || approvalCard;
+    const card = { schedule: scheduleCard, batch: batchCard, repeat: repeatCard }[pending.kind] || approvalCard;
     chat.appendChild(card(pending));
   }
   const last = items[items.length - 1];

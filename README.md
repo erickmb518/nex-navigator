@@ -76,6 +76,9 @@ segundo plano), e mostra uma notificação com o resultado.
   sempre recusados. No fim, o relatório (Feita / Com Erro) é baixado como planilha. Planilha do Excel: salve como CSV.
 - **Outras abas:** "compare os preços destas 4 abas" vira uma tabela; "copie o cadastro da outra aba para este
   formulário" lê a outra aba e preenche esta. O assistente só lê as outras abas.
+- **Repetir até acontecer:** "ligue de novo a cada minuto e meio até ela atender" ou "até eu pedir para parar". Você
+  aprova uma vez, e o assistente tenta, espera, confere e repete (de 30 s a 1 h, até 30 vezes, no máximo 2 horas).
+  Deixe o painel aberto; **Parar** encerra.
 - **Tela:** para gráfico, imagem ou PDF aberto no navegador, o assistente fotografa a aba (ela precisa estar na frente).
 
 ## Vigias

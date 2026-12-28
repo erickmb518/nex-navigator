@@ -48,6 +48,15 @@ def novas(open_pair, settle, say, sw):
           repr(report[-1][:300]) if report else json.dumps(downloads))
     for p in (page_p, panel_p, page_f, panel_f):
         p.close()
+    page_l, panel_l, _ = open_pair("/ligacao")
+    panel_l.fill("#input", "ligue para ela e ligue de novo a cada 30 segundos até ela atender")
+    panel_l.click("#send")
+    panel_l.wait_for_selector("text=Repetir Tarefa?", state="attached", timeout=20000)
+    panel_l.click("button[data-approval=yes]")
+    out = settle(panel_l, 150)
+    check("repetição: ligou 3 vezes e parou quando atendeu", fs.CALLS["n"] == 3 and "a condição aconteceu" in out
+          and "Tentativa 3 de 5" in out, f"ligações {fs.CALLS['n']} :: {out[-400:]}")
+    page_l.close(); panel_l.close()
 
 
 def main(only):

@@ -71,7 +71,7 @@ export function describeCall(call) {
     table_add: `Juntar ${(a.rows || []).length} linha(s) à tabela`, table_save: `Baixar ${a.filename || "tabela"}.csv`,
     ecosystem_tools: "Ver consultas do ecossistema", ecosystem_read: `Consultar ${a.tool || "outro sistema"}`,
     tabs_list: "Ver abas abertas", tab_read: `Ler a aba [${a.tab}]`, see_screen: "Olhar a tela",
-    batch_start: `Lote "${a.summary || "planilha"}"`, row_result: a.ok ? "Linha feita" : "Linha com erro",
+    batch_start: `Lote "${a.summary || "planilha"}"`, repeat_task: `Repetir "${a.summary || "tarefa"}"`, row_result: a.ok ? "Linha feita" : "Linha com erro",
   };
   return texts[call.name] || call.name;
 }

@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.9.8 (2026-12-28)
+
+- **Novo: repetir até acontecer.** "Ligue para a Patricia e ligue de novo a cada minuto e meio até ela atender" (ou
+  "até eu pedir para parar") vira o cartão **Repetir Tarefa?**. Com o sim, a extensão faz a tentativa, espera, confere a
+  condição só lendo a página e repete. Para quando a condição acontece, no limite de vezes (até 30), em 2 horas ou em
+  **Parar**. O intervalo vai de 30 s a 1 h. O painel precisa ficar aberto, e cada tentativa e conferência aparece na
+  conversa.
+
 ## 0.9.7 (2026-12-28)
 
 - **Novo: lote a partir de planilha.** "Cadastre estes leads" repete a tarefa para cada linha de uma planilha (CSV
