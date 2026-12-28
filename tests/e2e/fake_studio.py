@@ -11,6 +11,7 @@ ROUTINE_RUNS = []
 TASKS = {"n": 0}
 PRICE = {"value": "R$ 845"}
 CALLS = {"n": 0}
+VAGA = {"open": False, "reserved": 0}
 
 
 def page_html(path, query):
@@ -26,6 +27,13 @@ def page_html(path, query):
         <label>Telefone <input id=tel></label><button id=ok type=button
         onclick="document.getElementById('r').textContent='Salvo: '+document.getElementById('nome').value">Salvar</button>
         <p id=r></p></body></html>"""
+    if path == "/vaga":
+        return """<html><head><title>Agenda</title></head><body><h1>Agenda</h1><p id=s>Sem vagas</p>
+        <button type=button onclick="fetch('/reservar',{method:'POST'}).then(()=>{document.getElementById('s').textContent='Reservado'})">Reservar</button>
+        <script>setInterval(()=>fetch('/vaga-estado').then(r=>r.text()).then(t=>{const s=document.getElementById('s');
+        if(s.textContent!=='Reservado')s.textContent=t}),1000)</script></body></html>"""
+    if path == "/vaga-estado":
+        return "Vaga aberta" if VAGA["open"] else "Sem vagas"
     if path == "/ligacao":
         state = "Em chamada 00:05" if CALLS["n"] >= 3 else ("Não atendida" if CALLS["n"] else "Sem ligações")
         return f"""<html><head><title>Patricia</title></head><body><h1>Patricia</h1><p id=s>{state}</p>
@@ -72,6 +80,16 @@ def model(args):
     names = [c["name"] for c in done]
     ask = user["text"].lower()
     reply = lambda answer: [call("reply", answer=answer)]
+    if args.get("digest"):
+        price = re.search(r"R\$ \d+", text)
+        return reply(f"Preço {price.group(0)}" if price else ("Clientes na lista" if "Cliente" in text else "Nada novo"))
+    if args.get("watch") and "Vaga aberta" in args["watch"]:
+        return [call("watch_result", met="Vaga aberta" in text, observation="Vaga aberta" if "Vaga aberta" in text else "Sem vagas",
+                     message="Abriu vaga" if "Vaga aberta" in text else "")]
+    if args.get("scheduled") and "Reservar" in user["text"]:
+        if "click" not in names:
+            return [call("click", ref=int(re.search(r"\[(\d+)\][^\n]*Reservar", text).group(1)))]
+        return reply("Reservei: " + (re.search(r"Reservado|Sem vagas|Vaga aberta", text) or re.search("", "")).group(0))
     if args.get("watch") and "atendida" in args["watch"]:
         met = "Em chamada" in text
         return [call("watch_result", met=met, observation=re.search(r"(Em chamada \S+|Não atendida|Sem ligações)", text).group(0))]
@@ -96,6 +114,18 @@ def model(args):
             tab = re.search(r"\[(\d+)\] Voo GRU-REC", listed)
             return [call("tab_read", tab=int(tab.group(1)) if tab else 0)]
         return reply("Comparação: " + text.replace("\n", " / ")[:300])
+    if "quando abrir vaga" in ask:
+        if "watch_page" not in names:
+            return [call("watch_page", condition="Aparecer Vaga aberta na agenda", summary="Reservar quando abrir vaga",
+                         every_minutes=5, url=url, reload=False, then_do="Clique em Reservar para reservar a vaga")]
+        return reply("Vigia: " + tool_contents(rest)[-1])
+    if "resumo" in ask:
+        if "schedule_digest" not in names:
+            at = (datetime.now() + timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M")
+            base = url.split("/vaga")[0]
+            return [call("schedule_digest", summary="Resumo de teste", focus="preço e clientes",
+                         sites=[base + "/preco", base + "/lista?p=1"], at=at, repeat="none")]
+        return reply("Resumo: " + tool_contents(rest)[-1])
     if "salve como atalho" in ask:
         if "shortcut_save" not in names:
             return [call("shortcut_save", name="Cadastrar Pessoa", text="Registre {Nome} no portal", mode="act")]
@@ -249,6 +279,9 @@ class H(BaseHTTPRequestHandler):
                 return self._send(403, {"detail": "muda o outro sistema; só consulta."})
             return self._send(200, {"ferramenta": body["ferramenta"], "resultado": {"nome": "Truco", "telefone": "5581999"},
                                     "cortado": False})
+        if u.path == "/reservar":
+            VAGA["reserved"] += 1
+            return self._send(200, {"ok": True})
         if u.path == "/ligar":
             CALLS["n"] += 1
             return self._send(200, {"ok": True})

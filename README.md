@@ -66,6 +66,8 @@ segundo plano), e mostra uma notificação com o resultado.
 - "Cadastre este lead do nexSpot neste portal": o assistente consulta os outros sistemas da nexNation da sua empresa
   (só leitura) e preenche no modo Agir, com a sua aprovação.
 - Microfone: fale em vez de escrever; a resposta é lida em voz alta.
+- Conversa contínua: o botão de ondas, ao lado do microfone, deixa a conversa por voz ligada. O painel volta a ouvir
+  depois de cada resposta, até você dizer "parar".
 - Tudo o que o assistente faz aparece em Habilidades → Execuções, no nexStudio, com o custo em tokens.
 
 ## Lote, outras abas e tela
@@ -97,7 +99,9 @@ Peça "me avise quando...", em qualquer modo: "quando o preço desta passagem ca
 sair o boleto no portal". Você aprova o cartão **Vigiar Página?** e a extensão confere a página de tempos em tempos (de
 5 em 5 minutos a de 3 em 3 horas, por até 7 dias), só lendo. A notificação sai quando a condição acontece; a vigia
 termina aí. Para uma fila ("me avise quando qualquer cliente desta fila responder"), a vigia continua depois de
-avisar e avisa cada novidade até o fim do prazo. Cada conferência usa a IA, então prefira intervalos de 15 minutos ou mais. O navegador precisa estar
+avisar e avisa cada novidade até o fim do prazo. No modo Agir, a vigia também pode agir quando acontecer ("quando abrir vaga, reserve"): a ação é aprovada junto com
+a vigia e roda sozinha. Para um resumo de vários sites, peça "todo dia às 8h me diga o que há de novo nestes sites":
+chega uma notificação única, e o texto completo fica em Programadas. Cada conferência usa a IA, então prefira intervalos de 15 minutos ou mais. O navegador precisa estar
 aberto. A vigia fica em **Programadas**, onde você cancela.
 
 ## Rotinas do Web Pilot

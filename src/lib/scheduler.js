@@ -14,6 +14,7 @@ import { addRun, describeWhen, formatNow, LATE_LIMIT_MS, nextRun, scopeAllows } 
 import { loadKeys, loadSettings, KEY_NAMES } from "./settings.js";
 import { authorize, cancel, MAX_MS, renew } from "./task_auth.js";
 import { nextCheck } from "./watch.js";
+import { runDigest } from "./digest.js";
 import { hostOf, notesFor } from "./memory.js";
 import { checkWatch } from "./watch_runner.js";
 import { downloadText, Table, tableTools } from "./table.js";
@@ -151,14 +152,16 @@ export async function runTask(id, now = Date.now()) {
   if (now - task.next > LATE_LIMIT_MS) {
     outcome = { ok: false, text: `Não rodou: o navegador estava fechado às ${describeWhen(task.next)}.` };
   } else {
-    outcome = await execute(task);
+    outcome = task.kind === "digest" ? await runDigest(task, { readSite: (url) => readSite(task, url) }) : await execute(task);
   }
   const following = nextRun(task, task.next, Date.now());
   const grant = await keepGrant(task, following, outcome.lost);
   const saved = await updateTask(id, (t) => ({ ...addRun(t, { at: Date.now(), ok: outcome.ok, text: outcome.text }),
     next: following ?? t.next, done: following === null, grant }));
   if (saved) arm(saved);
-  await notify(task, outcome.ok ? "Tarefa Executada" : "Tarefa Não Executada", outcome.text);
+  const title = task.kind === "digest" ? (outcome.ok ? "Resumo do Dia" : "Resumo Não Feito")
+    : outcome.ok ? "Tarefa Executada" : "Tarefa Não Executada";
+  await notify(task, title, outcome.text);
 }
 
 /**
@@ -183,8 +186,13 @@ async function runWatch(task) {
     }
   }
   const failed = Boolean(check.error);
-  const text = failed ? [check.error.what, check.error.why, check.error.fix].filter(Boolean).join(" ")
+  let text = failed ? [check.error.what, check.error.why, check.error.fix].filter(Boolean).join(" ")
     : check.met ? (check.message || check.observation || "Aconteceu.") : check.observation || "Ainda não.";
+  if (check.met && task.thenDo) { // the action approved with the watch runs now, in the watched page
+    const done = await execute({ ...task, task: `${task.thenDo}\n\nO que a vigia viu: ${text}`,
+      summary: `${task.summary} ${task.thenDo}` });
+    text = `${text}\n${done.ok ? "Feito" : "Não fiz"}: ${done.text}`;
+  }
   const following = check.met && !task.keep ? null : nextCheck(task, task.next, Date.now());
   const grant = await keepGrant(task, following, lost.value);
   const firstFailure = failed && (task.runs[0] ? task.runs[0].ok : true);
@@ -192,7 +200,7 @@ async function runWatch(task) {
     last: failed ? t.last : (check.observation || t.last), checks: (t.checks || 0) + 1,
     next: following ?? t.next, done: following === null, met: Boolean(check.met), grant }));
   if (saved) arm(saved);
-  if (check.met) await notify(task, "Aconteceu", text);
+  if (check.met) await notify(task, task.thenDo ? "Aconteceu e Agi" : "Aconteceu", text);
   if (check.met && !task.keep) return;
   if (following === null) {
     await notify(task, "Vigia Encerrada", task.keep ? `Fim do prazo. Última conferência: ${task.last || text}`
@@ -212,6 +220,50 @@ async function keepGrant(task, following, lost) {
   if (task.kind === "watch") return task.grant; // authorized until the watch gives up: nothing to renew
   const expires = await renew(settings, task.grant, Date.now() + MAX_MS).catch(() => null);
   return expires ? { ...task.grant, expires } : null;
+}
+
+/** One site of a digest: open (or find) its tab, run a read-only digest turn, record the execution. */
+async function readSite(task, url) {
+  const settings = await loadSettings();
+  if (settings.server === "studio" && !task.grant) {
+    return { ok: false, lost: true, text: "sem autorização do nexStudio; abra o painel e clique em Entrar" };
+  }
+  const lost = { value: false };
+  const keepAlive = setInterval(() => chrome.runtime.getPlatformInfo(() => {}), 20000);
+  let tab = null;
+  let agent = null;
+  let answer = "";
+  let error = null;
+  try {
+    tab = await tabFor(url);
+    const browser = new ForegroundBrowser(tab.id);
+    if (tab.opened) await browser.waitLoad().catch(() => {});
+    await sleep(PAGE_SETTLE_MS);
+    const notes = await notesFor(hostOf(url));
+    agent = new Agent({
+      browser,
+      backend: backendFor(settings, task, lost),
+      approve: async () => false, // a digest only reads
+      context: () => ({ now: formatNow(new Date()), scheduled: true, digest: true, site_notes: notes }),
+      onEvent: (event) => {
+        if (event.type === "answer") answer = event.text;
+        if (event.type === "error") error = event.error;
+      },
+    });
+    await agent.send(`Resumo programado aprovado pela pessoa. O que procurar: ${task.focus}`,
+      { mode: "ask", provider: settings.provider, model: settings.model });
+  } catch (err) {
+    error = { what: String(err.message || err) };
+  } finally {
+    clearInterval(keepAlive);
+    if (tab && tab.opened) await chrome.tabs.remove(tab.id).catch(() => {});
+  }
+  if (agent && task.grant && !lost.value) {
+    await recordExecution(settings, async () => task.grant.token, { trace: agent.trace, request: `Resumo: ${task.focus}`,
+      table: new Table(), answer, error, scheduled: true, mode: "ask" });
+  }
+  if (error) return { ok: false, lost: lost.value, text: [error.what, error.fix].filter(Boolean).join(" ") };
+  return { ok: true, text: answer || "sem resposta" };
 }
 
 async function execute(task) {

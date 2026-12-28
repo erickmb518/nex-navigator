@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkDigest, digestCardLines, digestText, runDigest } from "../../src/lib/digest.js";
+import { describeWhen, formatNow } from "../../src/lib/schedule.js";
+import { checkWatch, watchCardLines } from "../../src/lib/watch.js";
+import { isStop } from "../../src/panel/voice.js";
+
+const NOW = new Date(2026, 11, 28, 10, 0).getTime();
+const ARGS = { summary: "Resumo da manhã", focus: "quem respondeu e boletos que vencem", repeat: "weekdays",
+  at: "2026-12-29T08:00", sites: ["https://web.whatsapp.com/", "https://portal.test/boletos", "https://web.whatsapp.com/"] };
+
+test("vigia que age guarda a ação e o cartão diz que ela roda sozinha", () => {
+  const { task } = checkWatch({ condition: "Abrir vaga no dia 30", summary: "Vaga", every_minutes: 5,
+    then_do: "Clique em Reservar no primeiro horário e confirme" }, "https://agenda.test/", NOW);
+  assert.equal(task.thenDo, "Clique em Reservar no primeiro horário e confirme");
+  const lines = watchCardLines(task).join("\n");
+  assert.match(lines, /Quando acontecer, fazer: Clique em Reservar/);
+  assert.match(lines, /roda sozinha/);
+  assert.equal(checkWatch({ condition: "Abrir vaga", summary: "Vaga", every_minutes: 5 }, "https://a.test/", NOW).task.thenDo, "");
+});
+
+test("resumo: sites sem repetição, até 6, http(s), e o horário da tarefa", () => {
+  const { task } = checkDigest(ARGS, "", NOW, () => "d1");
+  assert.equal(task.kind, "digest");
+  assert.deepEqual(task.sites, ["https://web.whatsapp.com/", "https://portal.test/boletos"]);
+  assert.equal(task.focus, "quem respondeu e boletos que vencem");
+  assert.match(digestCardLines(task, describeWhen).join("\n"), /Sites: web.whatsapp.com, portal.test/);
+  assert.match(checkDigest({ ...ARGS, sites: [] }, "", NOW).error, /pelo menos um/);
+  assert.match(checkDigest({ ...ARGS, sites: Array(7).fill("https://a.test/") }, "", NOW).error, /até 6/);
+  assert.match(checkDigest({ ...ARGS, sites: ["ftp://x"] }, "", NOW).error, /http/);
+  assert.match(checkDigest({ ...ARGS, focus: "" }, "", NOW).error, /'focus'/);
+  assert.match(checkDigest({ ...ARGS, at: "2026-12-27T08:00" }, "", NOW).error, /já passou/);
+  assert.ok(formatNow(new Date(NOW)));
+});
+
+test("resumo: uma linha por site e falha de um não derruba os outros", async () => {
+  const task = checkDigest(ARGS, "", NOW).task;
+  const out = await runDigest(task, { readSite: async (url) => (url.includes("portal")
+    ? { ok: false, text: "pediu login" } : { ok: true, text: "Truco e Ana responderam" }) });
+  assert.equal(out.ok, true);
+  assert.equal(out.text, "web.whatsapp.com: Truco e Ana responderam\nportal.test: não li (pediu login)");
+  assert.equal(digestText([{ host: "a.test", text: "  x \n y " }]), "a.test: x y");
+});
+
+test("conversa contínua termina com 'parar' e frases parecidas", () => {
+  for (const said of ["parar", "Pare.", "encerrar a conversa", "chega por hoje", "tchau"]) assert.ok(isStop(said), said);
+  for (const said of ["parar a ligação do cliente", "qual o preço?", ""]) assert.ok(!isStop(said), said);
+});

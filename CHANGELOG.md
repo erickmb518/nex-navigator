@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.10.0 (2026-12-28)
+
+- **Novo: vigia que age.** Agora dá para pedir "quando abrir vaga, reserve" ou "quando o cliente responder, mande a
+  proposta", no modo Agir. O cartão **Vigiar Página?** mostra a ação. Com o sim, quando a condição acontece, a ação
+  roda na hora, sem perguntar de novo (senha e cartão continuam recusados), e a notificação "Aconteceu e Agi" diz o
+  que foi feito.
+- **Novo: resumo do dia.** "Todo dia às 8h me diga quem respondeu no WhatsApp e que boletos vencem no portal" vira o
+  cartão **Programar Resumo?**. O resumo passa por até 6 sites, em cada um só lê, e chega numa notificação única. O
+  texto completo fica em Programadas. As abas que ele abre são fechadas no fim.
+- **Novo: conversa por voz contínua.** O botão de ondas, ao lado do microfone, liga a conversa: o painel ouve, envia,
+  lê a resposta em voz alta e volta a ouvir sozinho. Dizer "parar" ou apertar o botão de novo encerra. Ele nunca
+  ouve enquanto fala, então não escuta a própria voz.
+
 ## 0.9.9 (2026-12-28)
 
 - **Novo: atalhos.** Depois de um pedido que você repete, diga "salve isso como atalho". O que muda a cada vez vira

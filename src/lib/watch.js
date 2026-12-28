@@ -41,7 +41,8 @@ export function checkWatch(args, pageUrl, now = Date.now(), makeId = randomId) {
     if (until - now > WATCH_MAX_MS) return { error: "'until' está a mais de 7 dias daqui: uma vigia dura até 7 dias." };
   }
   return { task: { id: makeId(), kind: "watch", condition: condition.slice(0, 1000), summary, every,
-    reload: a.reload !== false, keep: a.keep === true, url: url.slice(0, 2000), until,
+    reload: a.reload !== false, keep: a.keep === true, thenDo: String(a.then_do || "").trim().slice(0, 1000),
+    url: url.slice(0, 2000), until,
     next: now + (a.reload === false ? FIRST_CHECK_LIVE_MS : FIRST_CHECK_MS), created: now, runs: [],
     done: false, last: "", checks: 0 } };
 }
@@ -73,6 +74,8 @@ export function watchCardLines(task) {
     `Onde: ${new URL(task.url).host}`,
     `Conferir: ${describeWatch(task)}`,
     ...(task.keep ? ["Depois de avisar, continua vigiando e avisa cada novidade até o fim do prazo."] : []),
+    ...(task.thenDo ? [`Quando acontecer, fazer: ${task.thenDo}`, "Essa ação roda sozinha, sem perguntar de novo: "
+      + "pode fazer o que está descrito (como enviar ou reservar), nunca escrever senha ou cartão."] : []),
     task.reload
       ? "Cada conferência abre a página numa aba escondida, só lê e fecha. Nada é clicado nem escrito."
       : "Cada conferência lê a aba do site que você já tem aberta, sem recarregar. Nada é clicado nem escrito.",

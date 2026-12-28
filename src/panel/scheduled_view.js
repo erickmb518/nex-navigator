@@ -2,6 +2,7 @@
 // results and a button to cancel (or remove a finished one). Everything is set as text.
 import { describeWhen, REPEAT_LABEL } from "../lib/schedule.js";
 import { describeWatch, watchCardLines } from "../lib/watch.js";
+import { digestCardLines } from "../lib/digest.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,7 +38,7 @@ export function drawScheduled(tasks, onRemove, needsGrant = false) {
     head.appendChild(el("span", "task__title", task.summary));
     const watch = task.kind === "watch";
     const label = watch ? (task.done ? (task.met ? "Aconteceu" : "Encerrada") : "Vigiando")
-      : task.done ? "Concluída" : "Programada";
+      : task.done ? "Concluída" : task.kind === "digest" ? "Resumo" : "Programada";
     const tone = task.done ? (task.met ? "nx-badge--success" : "") : "nx-badge--info";
     head.appendChild(el("span", `nx-badge ${tone}`, label));
     item.appendChild(head);
@@ -52,7 +53,9 @@ export function drawScheduled(tasks, onRemove, needsGrant = false) {
     if (needsGrant && !task.done && !task.grant) {
       item.appendChild(el("p", "task__run task__run--fail", "Sem autorização do nexStudio: clique em Entrar no painel."));
     }
-    item.appendChild(el("p", "task__text", watch ? `Avisar quando: ${task.condition}` : task.task));
+    const what = watch ? `Avisar quando: ${task.condition}${task.thenDo ? `\nE fazer: ${task.thenDo}` : ""}`
+      : task.kind === "digest" ? `${task.focus}\nSites: ${task.sites.map((s) => new URL(s).host).join(", ")}` : task.task;
+    item.appendChild(el("p", "task__text", what));
     for (const run of (task.runs || []).slice(0, 3)) {
       item.appendChild(el("p", `task__run ${run.ok ? "" : "task__run--fail"}`, `${time(run.at)} · ${run.text}`));
     }
@@ -73,9 +76,10 @@ export function scheduleCard(pending) {
   card.setAttribute("role", "alertdialog");
   const t = pending.task;
   const watch = t.kind === "watch";
-  card.setAttribute("aria-label", watch ? "Vigiar página" : "Programar tarefa");
-  card.appendChild(el("div", "card__title", watch ? "Vigiar Página?" : "Programar Tarefa?"));
-  card.appendChild(el("div", "card__text", watch ? watchCardLines(t).join("\n") : [
+  const digest = t.kind === "digest";
+  card.setAttribute("aria-label", watch ? "Vigiar página" : digest ? "Programar resumo" : "Programar tarefa");
+  card.appendChild(el("div", "card__title", watch ? "Vigiar Página?" : digest ? "Programar Resumo?" : "Programar Tarefa?"));
+  card.appendChild(el("div", "card__text", watch ? watchCardLines(t).join("\n") : digest ? digestCardLines(t, describeWhen).join("\n") : [
     t.summary,
     `Quando: ${describeWhen(t.next, t.repeat)}`,
     `Onde: ${new URL(t.url).host}`,

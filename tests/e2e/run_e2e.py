@@ -99,6 +99,40 @@ def memoria(open_pair, settle, say, sw, tmp):
     page.close(); panel.close()
 
 
+def automatico(open_pair, settle, say, sw):
+    """0.10.0: a watch that acts and a scheduled digest (waits up to ~3 minutes)."""
+    page, panel, _ = open_pair("/vaga")
+    panel.fill("#input", "quando abrir vaga, reserve")
+    panel.click("#send")
+    panel.wait_for_selector("text=Vigiar Página?", state="attached", timeout=20000)
+    card = panel.text_content("#chat")
+    check("vigia que age: cartão mostra a ação", "Quando acontecer, fazer: Clique em Reservar" in card, card[-300:])
+    panel.click("button[data-approval=yes]")
+    settle(panel)
+    out = say(panel, "me mande um resumo destes sites")
+    panel.wait_for_selector("text=Programar Resumo?", state="attached", timeout=20000)
+    card = panel.text_content("#chat")
+    check("resumo: cartão com os sites", "Sites: 127.0.0.1" in card, card[-300:])
+    panel.click("button[data-approval=yes]")
+    settle(panel)
+    fs.VAGA["open"] = True
+    print("esperando a vigia agir e o resumo (até 200 s)...", flush=True)
+    watch = digest = None
+    for _ in range(100):
+        time.sleep(2)
+        tasks = sw.evaluate("async () => (await chrome.storage.local.get('scheduled')).scheduled || []")
+        watch = next((t for t in tasks if t.get("thenDo") and t.get("runs")), watch)
+        digest = next((t for t in tasks if t.get("kind") == "digest" and t.get("runs")), digest)
+        if watch and digest:
+            break
+    check("vigia que age: reservou quando abriu", fs.VAGA["reserved"] == 1 and watch and "Feito" in watch["runs"][0]["text"],
+          f"reservas {fs.VAGA['reserved']} :: {json.dumps(watch)[:400] if watch else 'sem conferência'}")
+    text = digest["runs"][0]["text"] if digest else ""
+    check("resumo: uma linha por site", "Preço R$" in text and "Clientes na lista" in text and text.count("127.0.0.1") == 2,
+          json.dumps(digest)[:400] if digest else "não rodou")
+    page.close(); panel.close()
+
+
 def main(only):
     fs.start(PORT)
     with sync_playwright() as p:
@@ -239,6 +273,9 @@ def main(only):
 
         if not only or "novas" in only:
             novas(open_pair, settle, say, sw)
+
+        if not only or "automatico" in only:
+            automatico(open_pair, settle, say, sw)
 
         if not only or "memoria" in only:
             memoria(open_pair, settle, say, sw, tempfile.mkdtemp(prefix="nexnav-docs-"))

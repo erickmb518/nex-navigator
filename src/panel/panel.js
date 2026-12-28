@@ -26,6 +26,7 @@ import { runBatchFlow } from "./batch_flow.js";
 import { runRepeatFlow } from "./repeat_flow.js";
 import { createAttach } from "./attach.js";
 import { scheduleFlow } from "./schedule_flow.js";
+import { checkDigest } from "../lib/digest.js";
 import { extraTools } from "./extra_tools.js";
 import { createShortcuts } from "./shortcuts_view.js";
 import { hostOf, notesFor } from "../lib/memory.js";
@@ -248,6 +249,7 @@ async function send() {
   chat.agent.deps.tools = { ...tableTools(table, downloadText), ...tabTools(tabId),
     batch_start: flowHandler(runBatchFlow, tabId, chat, table),
     repeat_task: flowHandler(runRepeatFlow, tabId, chat, table),
+    schedule_digest: (args) => scheduleTask(args, chat.agent.lastSnap ? chat.agent.lastSnap.url : "", tabId, checkDigest),
     ...extraTools({ pageUrl: () => (chat.agent.lastSnap ? chat.agent.lastSnap.url : ""), doc: () => attach.doc(tabId),
       notesChanged: (host, notes) => { chat.notes = { ...chat.notes, [host]: notes }; } }),
     ...(settings.server === "studio" ? ecosystemHandlers(settings, token) : {}) };
@@ -266,6 +268,7 @@ async function send() {
     const failure = added.find((i) => i.kind === "error");
     const bot = added.filter((i) => i.kind === "bot").pop();
     if (byVoice) voice.speak(bot ? bot.text : failure ? failure.error.what : "");
+    else if (voice.looping()) voice.resume();
     recordExecution(settings, token, { trace: chat.agent.trace, request: text, mode: settings.mode, table,
       answer: bot ? bot.text : "", error: failure ? failure.error : null, stopped: !bot && !failure });
     if (!table.empty) chat.lastTable = table; // a later batch may use it (source=table)
@@ -347,7 +350,7 @@ async function saveSettingsForm() {
 }
 
 $("send").addEventListener("click", send);
-const voice = createVoice({ onFinal: () => send() });
+const voice = createVoice({ onFinal: () => send(), busy: () => runningTab !== null });
 $("aim").addEventListener("click", aim);
 $("input").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
