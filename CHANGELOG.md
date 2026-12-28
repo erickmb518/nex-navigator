@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 0.9.6 (2026-12-28)
+
+- Acompanha o plugin 0.9.6 (vigia conta resposta no mesmo minuto pela ordem da conversa). Sem mudança na extensão.
+
 ## 0.9.5 (2026-12-28)
 
 - **Melhoria:** a vigia de página que se atualiza sozinha (WhatsApp Web, sem recarregar) faz a primeira conferência
