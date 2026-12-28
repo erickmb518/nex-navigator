@@ -42,7 +42,8 @@ def novas(open_pair, settle, say, sw):
     check("lote: as 3 linhas no painel", all(f"Linha {i} de 3" in out for i in (1, 2, 3)), out[-400:])
     check("lote: última linha cadastrada", "Salvo: Caio" in page_f.text_content("#r"), page_f.text_content("#r"))
     downloads = sw.evaluate("async () => (await chrome.downloads.search({})).map(d => ({f: d.filename, s: d.state}))")
-    report = [open(d["f"], encoding="utf-8-sig").read() for d in downloads if d["s"] == "complete"]
+    report = [t for t in (open(d["f"], encoding="utf-8-sig").read() for d in downloads if d["s"] == "complete")
+              if t.startswith("Linha;")]
     check("lote: relatório CSV baixado", report and "Com Erro" in report[-1] and report[-1].count("Feita") == 2,
           repr(report[-1][:300]) if report else json.dumps(downloads))
     for p in (page_p, panel_p, page_f, panel_f):
