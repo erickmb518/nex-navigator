@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkWatch, describeWatch, FIRST_CHECK_MS, nextCheck, watchCardLines } from "../../src/lib/watch.js";
+import { checkWatch, describeWatch, FIRST_CHECK_LIVE_MS, FIRST_CHECK_MS, nextCheck, watchCardLines } from "../../src/lib/watch.js";
 import { neededUntil } from "../../src/lib/task_auth.js";
 import { LATE_LIMIT_MS } from "../../src/lib/schedule.js";
 import { Agent } from "../../src/lib/agent.js";
@@ -13,6 +13,7 @@ test("checkWatch aceita a vigia, usa 24 h por padrão e diz o que corrigir", () 
   const { task } = checkWatch(ARGS, "https://voos.test/busca", NOW, () => "w1");
   assert.equal(task.kind, "watch");
   assert.equal(task.next, NOW + FIRST_CHECK_MS);
+  assert.equal(checkWatch({ ...ARGS, reload: false }, "https://x.test/", NOW).task.next, NOW + FIRST_CHECK_LIVE_MS);
   assert.equal(task.until, NOW + 24 * 3600 * 1000);
   assert.equal(task.reload, true);
   assert.equal(describeWatch(task), "a cada 15 min, até 27/12 às 16:16");

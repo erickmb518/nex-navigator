@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.9.5 (2026-12-28)
+
+- **Melhoria:** a vigia de página que se atualiza sozinha (WhatsApp Web, sem recarregar) faz a primeira conferência
+  20 s depois da aprovação, e não mais 1 minuto. As vigias que recarregam a página continuam com 1 minuto.
+
 ## 0.9.4 (2026-12-27)
 
 - **Correção:** a leitura da página diz quem mandou cada mensagem em apps de conversa (WhatsApp Web), como

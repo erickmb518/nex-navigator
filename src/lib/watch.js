@@ -10,7 +10,9 @@ import { formatNow, parseLocal, randomId } from "./schedule.js";
 export const WATCH_EVERY = [5, 15, 30, 60, 180];
 export const WATCH_MAX_MS = 7 * 24 * 3600 * 1000;
 export const WATCH_DEFAULT_MS = 24 * 3600 * 1000;
-export const FIRST_CHECK_MS = 60 * 1000; // the first check runs a minute after the approval
+export const FIRST_CHECK_MS = 60 * 1000; // the first check runs a minute after the approval (page reloaded each time)
+// a page that updates by itself (WhatsApp Web, reload: false) is only read: the first check comes sooner
+export const FIRST_CHECK_LIVE_MS = 20 * 1000;
 const pad = (n) => String(n).padStart(2, "0");
 
 /**
@@ -38,7 +40,8 @@ export function checkWatch(args, pageUrl, now = Date.now(), makeId = randomId) {
     if (until - now > WATCH_MAX_MS) return { error: "'until' está a mais de 7 dias daqui: uma vigia dura até 7 dias." };
   }
   return { task: { id: makeId(), kind: "watch", condition: condition.slice(0, 1000), summary, every,
-    reload: a.reload !== false, url: url.slice(0, 2000), until, next: now + FIRST_CHECK_MS, created: now, runs: [],
+    reload: a.reload !== false, url: url.slice(0, 2000), until,
+    next: now + (a.reload === false ? FIRST_CHECK_LIVE_MS : FIRST_CHECK_MS), created: now, runs: [],
     done: false, last: "", checks: 0 } };
 }
 
