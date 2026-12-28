@@ -59,6 +59,46 @@ def novas(open_pair, settle, say, sw):
     page_l.close(); panel_l.close()
 
 
+def memoria(open_pair, settle, say, sw, tmp):
+    """0.9.9: shortcuts, site memory and an attached document."""
+    page, panel, _ = open_pair("/form")
+    out = say(panel, "salve como atalho o cadastro")
+    saved = sw.evaluate("async () => (await chrome.storage.local.get('shortcuts')).shortcuts || []")
+    check("atalho: salvo com o campo", saved and saved[0]["fields"] == ["Nome"] and "salvo com os campos Nome" in out,
+          json.dumps(saved)[:300])
+    panel.click("#openShortcuts")
+    panel.click("#shortcutsBody button:has-text('Rodar')")
+    panel.fill("#shortcutsBody input", "Zeca")
+    panel.click("#shortcutsBody button:has-text('Rodar')")
+    out = settle(panel)
+    check("atalho: rodou com o campo preenchido", "Registre Zeca no portal" in out and "Entendi: Registre Zeca" in out, out[-200:])
+    out = say(panel, "aprenda onde fica o botão")
+    notes = sw.evaluate("async () => (await chrome.storage.local.get('siteNotes')).siteNotes || {}")
+    check("memória: dica guardada por site", notes.get("127.0.0.1") == ["O botão Salvar fica abaixo do Telefone"],
+          json.dumps(notes))
+    out = say(panel, "quais dicas você tem?")
+    check("memória: dica volta à IA no próximo pedido", 'Dicas recebidas: ["O botão Salvar fica abaixo do Telefone"]' in out,
+          out[-200:])
+    panel.click("#openShortcuts")
+    sheet = panel.text_content("#shortcutsBody")
+    check("memória: aparece em Atalhos", "Memória de 127.0.0.1" in sheet and "abaixo do Telefone" in sheet, sheet[-200:])
+    panel.click("#closeShortcutsX")
+    photo = str(Path(tmp) / "rg.png")
+    page.screenshot(path=photo)
+    panel.set_input_files("#sheetFile", photo)
+    panel.wait_for_selector("#attached:not([hidden])", timeout=10000)
+    out = say(panel, "preencha com o documento")
+    check("documento: foto chegou à IA como JPEG, com aviso", "Documento: image/jpeg com" in out and "aviso no pedido" in out
+          and "com 0 caracteres" not in out, out[-200:])
+    pdf = Path(tmp) / "contrato.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+    panel.set_input_files("#sheetFile", str(pdf))
+    time.sleep(1)
+    out = say(panel, "leia o documento de novo")
+    check("documento: PDF chegou à IA", "Documento: application/pdf com" in out, out[-200:])
+    page.close(); panel.close()
+
+
 def main(only):
     fs.start(PORT)
     with sync_playwright() as p:
@@ -199,6 +239,9 @@ def main(only):
 
         if not only or "novas" in only:
             novas(open_pair, settle, say, sw)
+
+        if not only or "memoria" in only:
+            memoria(open_pair, settle, say, sw, tempfile.mkdtemp(prefix="nexnav-docs-"))
 
         if not only or "rotinas" in only:
             # 6. Rotina: gravar, salvar como rascunho e rodar a publicada

@@ -14,6 +14,7 @@ import { addRun, describeWhen, formatNow, LATE_LIMIT_MS, nextRun, scopeAllows } 
 import { loadKeys, loadSettings, KEY_NAMES } from "./settings.js";
 import { authorize, cancel, MAX_MS, renew } from "./task_auth.js";
 import { nextCheck } from "./watch.js";
+import { hostOf, notesFor } from "./memory.js";
 import { checkWatch } from "./watch_runner.js";
 import { downloadText, Table, tableTools } from "./table.js";
 import { recordExecution } from "./run_log.js";
@@ -233,12 +234,13 @@ async function execute(task) {
     browser = new ForegroundBrowser(tab.id);
     if (tab.opened) await browser.waitLoad().catch(() => {});
     await sleep(PAGE_SETTLE_MS);
+    const notes = await notesFor(hostOf(task.url));
     agent = new Agent({
       browser,
       backend: backendFor(settings, task, lost),
       approve: async ({ reason }) => scopeAllows(reason, `${task.task} ${task.summary}`),
       tools: tableTools(table, downloadText),
-      context: () => ({ now: formatNow(new Date()), scheduled: true }),
+      context: () => ({ now: formatNow(new Date()), scheduled: true, site_notes: notes }),
       onEvent: (event) => {
         if (event.type === "step_done") steps.push(`${event.ok ? "✓" : "✕"} ${event.text}`);
         if (event.type === "answer") answer = event.text;

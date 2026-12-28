@@ -60,8 +60,8 @@ def tool_contents(rest):
     return [r.get("content", "") for m in rest if m["role"] == "tool" for r in m["results"]]
 
 
-def call(name, **args):
-    return {"id": f"c{time.time_ns()}", "name": name, "args": args}
+def call(_tool, **args):
+    return {"id": f"c{time.time_ns()}", "name": _tool, "args": args}
 
 
 def model(args):
@@ -96,6 +96,22 @@ def model(args):
             tab = re.search(r"\[(\d+)\] Voo GRU-REC", listed)
             return [call("tab_read", tab=int(tab.group(1)) if tab else 0)]
         return reply("Comparação: " + text.replace("\n", " / ")[:300])
+    if "salve como atalho" in ask:
+        if "shortcut_save" not in names:
+            return [call("shortcut_save", name="Cadastrar Pessoa", text="Registre {Nome} no portal", mode="act")]
+        return reply("Atalho: " + tool_contents(rest)[-1])
+    if "aprenda" in ask:
+        if "site_note_save" not in names:
+            return [call("site_note_save", note="O botão Salvar fica abaixo do Telefone")]
+        return reply("Memória: " + tool_contents(rest)[-1])
+    if "quais dicas" in ask:
+        return reply("Dicas recebidas: " + json.dumps(args.get("site_notes"), ensure_ascii=False))
+    if "documento" in ask:
+        if "attachment_view" not in names:
+            return [call("attachment_view", why="dados")]
+        doc = [r for m in rest if m["role"] == "tool" for r in m["results"] if r.get("name") == "attachment_view"][-1]
+        return reply(f"Documento: {doc.get('mime', 'nenhum')} com {len(doc.get('image', ''))} caracteres; "
+                     + ("aviso no pedido" if "Documento anexado" in user["text"] else "sem aviso"))
     if "ligue" in ask:
         if "repeat_task" not in names:
             return [call("repeat_task", task="Clique em Ligação de voz", summary="Ligar para Patricia até atender",

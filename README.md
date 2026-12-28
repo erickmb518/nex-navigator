@@ -79,7 +79,17 @@ segundo plano), e mostra uma notificação com o resultado.
 - **Repetir até acontecer:** "ligue de novo a cada minuto e meio até ela atender" ou "até eu pedir para parar". Você
   aprova uma vez, e o assistente tenta, espera, confere e repete (de 30 s a 1 h, até 30 vezes, no máximo 2 horas).
   Deixe o painel aberto; **Parar** encerra.
+- **Documento:** anexe uma foto ou um PDF pelo clipe (RG, contrato, nota fiscal) e peça "preencha este formulário
+  com este documento". O assistente usa só o que está escrito e diz o que não achou.
 - **Tela:** para gráfico, imagem ou PDF aberto no navegador, o assistente fotografa a aba (ela precisa estar na frente).
+
+## Atalhos e memória
+
+- **Atalhos:** depois de um pedido que você repete, diga "salve isso como atalho". O que muda vira campo. O ícone de
+  raio, no alto do painel, abre os atalhos: **Rodar** pede os campos e envia o pedido.
+- **Memória por site:** o assistente guarda o que aprende em cada site (onde fica cada coisa, o caminho que deu certo)
+  e usa nas próximas vezes. As dicas aparecem em Atalhos, na seção Memória, onde você apaga a que estiver errada. Fica
+  só neste navegador.
 
 ## Vigias
 

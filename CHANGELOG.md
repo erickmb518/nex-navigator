@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.9.9 (2026-12-28)
+
+- **Novo: atalhos.** Depois de um pedido que você repete, diga "salve isso como atalho". O que muda a cada vez vira
+  um campo ({Mês}, {Cliente}). O ícone de raio, no alto do painel, abre **Atalhos**: **Rodar** pede os campos e envia
+  o pedido no modo certo, e **Excluir** apaga. Até 30 atalhos, guardados só neste navegador.
+- **Novo: memória por site.** O assistente guarda dicas do que aprendeu num site, como onde fica cada coisa, que campo
+  é obrigatório e que caminho funcionou. Ele usa essas dicas nas próximas vezes naquele site, inclusive em lotes,
+  repetições, tarefas programadas e vigias. Guarda até 20 dicas por site, sem dado de pessoa, cliente, valor ou senha.
+  Você vê e apaga cada dica em **Atalhos → Memória**.
+- **Novo: preencher a partir de um documento.** O clipe aceita foto (JPG, PNG) e PDF, além da planilha. Peça
+  "preencha este formulário com este RG": o assistente lê o documento e preenche só com o que está escrito, dizendo o
+  que não achou. Fotos são reduzidas antes de enviar, e o PDF vai até 2,5 MB. Nada fica guardado quando o painel fecha.
+
 ## 0.9.8 (2026-12-28)
 
 - **Novo: repetir até acontecer.** "Ligue para a Patricia e ligue de novo a cada minuto e meio até ela atender" (ou

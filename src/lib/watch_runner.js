@@ -4,6 +4,7 @@
 // `watch_result`). A watch with `reload` opens its address in a hidden tab and closes it after; one without reads the
 // tab of the site the person already has open (pages that update by themselves, like WhatsApp Web), without
 // reloading it, and opens one only when there is none.
+import { hostOf, notesFor } from "./memory.js";
 import { Agent } from "./agent.js";
 import { formatNow } from "./schedule.js";
 import { TabBrowser } from "./browser.js";
@@ -37,12 +38,13 @@ export async function checkWatch(task, backend, settings) {
     const browser = new TabBrowser(tab.id);
     if (tab.fresh) await browser.waitLoad().catch(() => {});
     await sleep(SETTLE_MS);
+    const notes = await notesFor(hostOf(task.url));
     const agent = new Agent({
       browser,
       backend,
       approve: async () => false, // nothing to approve: a check only reads
       context: () => ({ now: formatNow(new Date()), scheduled: true, watch: task.condition, last_seen: task.last || "",
-        watch_keep: Boolean(task.keep) }),
+        watch_keep: Boolean(task.keep), site_notes: notes }),
       onEvent: (event) => {
         if (event.type === "watch") outcome = event;
         if (event.type === "error") error = event.error;

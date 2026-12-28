@@ -70,7 +70,7 @@ export async function runBatchFlow(args, deps) {
         backend: { turn: deps.turn },
         approve: first ? deps.approve : async ({ reason }) => !AUTO_REFUSE.test(reason),
         tools: screen,
-        context: () => ({ now: formatNow(new Date()), batch_row: true }),
+        context: () => ({ now: formatNow(new Date()), batch_row: true, site_notes: deps.notes ? deps.notes() : [] }),
         onEvent: (event) => {
           if (event.type === "row") result = { ok: event.ok, note: event.note };
           if (event.type === "error") error = event.error;

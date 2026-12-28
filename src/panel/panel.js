@@ -11,9 +11,8 @@ import { TabBrowser } from "../lib/browser.js";
 import { LoginError, StudioLogin } from "../lib/studio_login.js";
 import { KEY_NAMES, loadKeys, loadSettings, saveKeys, saveSettings } from "../lib/settings.js";
 import { drawAccount, drawChat, drawPointed, setAiming, setMode, setRunning } from "./view.js";
-import { checkTask, describeWhen, formatNow, MAX_TASKS } from "../lib/schedule.js";
-import { addTask, authorizePending, listTasks, removeTask } from "../lib/scheduler.js";
-import { authorize } from "../lib/task_auth.js";
+import { formatNow } from "../lib/schedule.js";
+import { authorizePending, listTasks, removeTask } from "../lib/scheduler.js";
 import { drawScheduled } from "./scheduled_view.js";
 import { MAX_POINTED } from "../lib/agent.js";
 import { createRoutines } from "./routines.js";
@@ -21,11 +20,15 @@ import { downloadText, Table, tableTools } from "../lib/table.js";
 import { ecosystemHandlers } from "../lib/studio_api.js";
 import { recordExecution } from "../lib/run_log.js";
 import { createVoice } from "./voice.js";
-import { checkWatch, describeWatch } from "../lib/watch.js";
+import { checkWatch } from "../lib/watch.js";
 import { tabTools } from "../lib/tabs.js";
 import { runBatchFlow } from "./batch_flow.js";
 import { runRepeatFlow } from "./repeat_flow.js";
 import { createAttach } from "./attach.js";
+import { scheduleFlow } from "./schedule_flow.js";
+import { extraTools } from "./extra_tools.js";
+import { createShortcuts } from "./shortcuts_view.js";
+import { hostOf, notesFor } from "../lib/memory.js";
 
 const $ = (id) => document.getElementById(id);
 const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -136,7 +139,7 @@ function makeAgent(tabId, chat) {
     approve: (request) => ask({ ...request, tabId }),
     schedule: (args, pageUrl) => scheduleTask(args, pageUrl, tabId),
     watch: (args, pageUrl) => scheduleTask(args, pageUrl, tabId, checkWatch),
-    context: () => ({ now: formatNow(new Date()), ecosystem: settings.server === "studio" }),
+    context: () => ({ now: formatNow(new Date()), ecosystem: settings.server === "studio", site_notes: notesOf(chat) }),
     onEvent: (event) => {
       if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
       if (event.type === "step_done") { // the busy step may sit above the rows of a batch
@@ -154,6 +157,12 @@ function makeAgent(tabId, chat) {
   });
 }
 
+/** The tips saved for the site the conversation is on now (loaded at each message, updated when one is saved). */
+function notesOf(chat) {
+  const host = hostOf(chat.agent && chat.agent.lastSnap ? chat.agent.lastSnap.url : "");
+  return (chat.notes && chat.notes[host]) || [];
+}
+
 /** Show an approval card (`request.kind`: approval, schedule, batch) and wait for the person's answer. */
 function ask(request) {
   return new Promise((resolve) => {
@@ -167,7 +176,7 @@ function flowHandler(flow, tabId, chat, table) {
   return (args) => {
     const steps = { kind: "steps", batch: true, steps: [] };
     return flow(args, {
-      tabId, settings, turn, table, lastTable: chat.lastTable, attached: attach.get(tabId),
+      tabId, settings, turn, table, lastTable: chat.lastTable, attached: attach.get(tabId), notes: () => notesOf(chat),
       ask: (card) => ask({ ...card, tabId }),
       approve: (request) => ask({ ...request, tabId }),
       stopped: () => chat.agent.stopRequested,
@@ -181,43 +190,9 @@ function flowHandler(flow, tabId, chat, table) {
   };
 }
 
-/**
- * `schedule_task` (or `watch_page`, with `check` = checkWatch) of the model: check it, ask the person in the panel,
- * keep it and arm its alarm.
- */
-async function scheduleTask(args, pageUrl, tabId, check = checkTask) {
-  const watching = check === checkWatch;
-  const checked = check(args, pageUrl);
-  if (checked.error) return { content: `Não programei: ${checked.error}`, failed: true };
-  if ((await listTasks()).filter((t) => !t.done).length >= MAX_TASKS) {
-    return { content: `Não programei: a pessoa já tem ${MAX_TASKS} tarefas programadas; peça para cancelar alguma.`,
-      failed: true };
-  }
-  const task = checked.task;
-  const approved = await ask({ kind: "schedule", task, tabId });
-  if (!approved) {
-    return { content: "Recusado pela pessoa: não programe. Pergunte o que ela quer mudar.", note: "recusado" };
-  }
-  if (settings.server === "studio") { // the task gets its own authorization: it runs after the sign-in ends
-    let answer;
-    try {
-      answer = await authorize(settings, await login.accessToken(), task);
-    } catch (err) {
-      answer = { ok: false, error: err.error || { what: String(err.message || err) } };
-    }
-    if (!answer.ok) {
-      return { content: `Não programei: o nexStudio não autorizou a tarefa (${answer.error.what} `
-        + `${answer.error.fix || ""}). Diga isso à pessoa.`, failed: true };
-    }
-    task.grant = answer.grant;
-  }
-  await addTask(task);
-  if (watching) {
-    return { content: `Vigia aprovada: confere ${describeWatch(task)} e avisa numa notificação quando acontecer. A `
-      + "pessoa vê e cancela em Programadas (ícone de relógio no alto do painel)." };
-  }
-  return { content: `Tarefa programada e aprovada: ${describeWhen(task.next, task.repeat)}. Ela roda sozinha nessa `
-    + "hora, com o navegador aberto; a pessoa vê e cancela em Programadas (ícone de relógio no alto do painel)." };
+/** `schedule_task` / `watch_page` of the model (src/panel/schedule_flow.js). */
+function scheduleTask(args, pageUrl, tabId, check) {
+  return scheduleFlow(args, pageUrl, check, { tabId, ask, settings: () => settings, token: () => login.accessToken() });
 }
 
 async function openScheduled() {
@@ -273,8 +248,12 @@ async function send() {
   chat.agent.deps.tools = { ...tableTools(table, downloadText), ...tabTools(tabId),
     batch_start: flowHandler(runBatchFlow, tabId, chat, table),
     repeat_task: flowHandler(runRepeatFlow, tabId, chat, table),
+    ...extraTools({ pageUrl: () => (chat.agent.lastSnap ? chat.agent.lastSnap.url : ""), doc: () => attach.doc(tabId),
+      notesChanged: (host, notes) => { chat.notes = { ...chat.notes, [host]: notes }; } }),
     ...(settings.server === "studio" ? ecosystemHandlers(settings, token) : {}) };
   const note = attach.note(tabId);
+  const tabUrl = (await chrome.tabs.get(tabId).catch(() => ({}))).url || "";
+  chat.notes = { [hostOf(tabUrl)]: await notesFor(hostOf(tabUrl)) };
   const from = chat.items.length;
   const byVoice = voice.spoken();
   try {
@@ -417,6 +396,7 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("settings").hidden) $("settings").hidden = true;
   if (event.key === "Escape" && !$("scheduled").hidden) $("scheduled").hidden = true;
   if (event.key === "Escape" && routines.isOpen()) routines.close();
+  if (event.key === "Escape" && shortcuts.isOpen()) shortcuts.close();
 });
 
 if (!pinnedTab) {
@@ -440,6 +420,16 @@ const attach = createAttach({
     if (currentTab === null) return;
     (await chatOf(currentTab)).items.push({ kind: "error", error });
     redraw();
+  },
+});
+
+const shortcuts = createShortcuts({
+  host: async () => hostOf(currentTab === null ? "" : (await chrome.tabs.get(currentTab).catch(() => ({}))).url || ""),
+  run: async (text, mode) => {
+    settings = await saveSettings({ ...settings, mode });
+    setMode(settings.mode);
+    $("input").value = text;
+    send();
   },
 });
 

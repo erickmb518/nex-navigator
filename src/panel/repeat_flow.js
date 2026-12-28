@@ -31,7 +31,7 @@ export async function runRepeatFlow(args, deps) {
       backend: { turn: deps.turn },
       approve: async ({ reason }) => !AUTO_REFUSE.test(reason),
       tools,
-      context: () => ({ now: formatNow(new Date()), ...context }),
+      context: () => ({ now: formatNow(new Date()), site_notes: deps.notes ? deps.notes() : [], ...context }),
       onEvent: (event) => {
         if (event.type === "row") row = event;
         if (event.type === "watch") watch = event;
