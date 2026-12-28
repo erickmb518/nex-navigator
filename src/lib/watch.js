@@ -3,7 +3,8 @@
 //
 // A watch is a scheduled task of kind "watch" (src/lib/scheduler.js runs it): every `every` minutes, until `until`,
 // the extension reads the page with the assistant in read-only mode and asks whether the condition happened. Only
-// then a notification goes out and the watch ends. Each check uses the AI, so the shortest interval is 5 minutes and
+// then a notification goes out and the watch ends (a watch with `keep` goes on and notifies each new event: several
+// conversations, a queue). Each check uses the AI, so the shortest interval is 5 minutes and
 // a watch lasts at most 7 days.
 import { formatNow, parseLocal, randomId } from "./schedule.js";
 
@@ -40,7 +41,7 @@ export function checkWatch(args, pageUrl, now = Date.now(), makeId = randomId) {
     if (until - now > WATCH_MAX_MS) return { error: "'until' está a mais de 7 dias daqui: uma vigia dura até 7 dias." };
   }
   return { task: { id: makeId(), kind: "watch", condition: condition.slice(0, 1000), summary, every,
-    reload: a.reload !== false, url: url.slice(0, 2000), until,
+    reload: a.reload !== false, keep: a.keep === true, url: url.slice(0, 2000), until,
     next: now + (a.reload === false ? FIRST_CHECK_LIVE_MS : FIRST_CHECK_MS), created: now, runs: [],
     done: false, last: "", checks: 0 } };
 }
@@ -71,6 +72,7 @@ export function watchCardLines(task) {
     `Avisar quando: ${task.condition}`,
     `Onde: ${new URL(task.url).host}`,
     `Conferir: ${describeWatch(task)}`,
+    ...(task.keep ? ["Depois de avisar, continua vigiando e avisa cada novidade até o fim do prazo."] : []),
     task.reload
       ? "Cada conferência abre a página numa aba escondida, só lê e fecha. Nada é clicado nem escrito."
       : "Cada conferência lê a aba do site que você já tem aberta, sem recarregar. Nada é clicado nem escrito.",

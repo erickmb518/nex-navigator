@@ -161,7 +161,8 @@ export async function runTask(id, now = Date.now()) {
 }
 
 /**
- * One check of a watch: notify only when the condition happened (the watch ends) or when it gives up at `until`.
+ * One check of a watch: notify only when the condition happened (the watch ends, unless it has `keep`) or when it
+ * gives up at `until`.
  * A failed check is kept in the history; the person is notified of the first failure in a row only.
  */
 async function runWatch(task) {
@@ -183,7 +184,7 @@ async function runWatch(task) {
   const failed = Boolean(check.error);
   const text = failed ? [check.error.what, check.error.why, check.error.fix].filter(Boolean).join(" ")
     : check.met ? (check.message || check.observation || "Aconteceu.") : check.observation || "Ainda não.";
-  const following = check.met ? null : nextCheck(task, task.next, Date.now());
+  const following = check.met && !task.keep ? null : nextCheck(task, task.next, Date.now());
   const grant = await keepGrant(task, following, lost.value);
   const firstFailure = failed && (task.runs[0] ? task.runs[0].ok : true);
   const saved = await updateTask(task.id, (t) => ({ ...addRun(t, { at: Date.now(), ok: !failed, met: Boolean(check.met), text }),
@@ -191,7 +192,11 @@ async function runWatch(task) {
     next: following ?? t.next, done: following === null, met: Boolean(check.met), grant }));
   if (saved) arm(saved);
   if (check.met) await notify(task, "Aconteceu", text);
-  else if (following === null) await notify(task, "Vigia Encerrada", `Não aconteceu até o fim do prazo. Última conferência: ${task.last || text}`);
+  if (check.met && !task.keep) return;
+  if (following === null) {
+    await notify(task, "Vigia Encerrada", task.keep ? `Fim do prazo. Última conferência: ${task.last || text}`
+      : `Não aconteceu até o fim do prazo. Última conferência: ${task.last || text}`);
+  }
   else if (firstFailure) await notify(task, "Vigia com Problema", `${text} Ela tenta de novo na próxima conferência.`);
 }
 

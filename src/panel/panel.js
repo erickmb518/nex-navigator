@@ -22,6 +22,9 @@ import { ecosystemHandlers } from "../lib/studio_api.js";
 import { recordExecution } from "../lib/run_log.js";
 import { createVoice } from "./voice.js";
 import { checkWatch, describeWatch } from "../lib/watch.js";
+import { tabTools } from "../lib/tabs.js";
+import { runBatchFlow } from "./batch_flow.js";
+import { createAttach } from "./attach.js";
 
 const $ = (id) => document.getElementById(id);
 const pinnedTab = Number(new URLSearchParams(location.search).get("tab")) || null;
@@ -61,7 +64,9 @@ async function chatOf(tabId) {
 }
 
 function persist(tabId, chat) {
-  chrome.storage.session.set({ [`chat:${tabId}`]: { items: chat.items, messages: chat.agent.messages } })
+  const messages = chat.agent.messages.map((m) => (m.role !== "tool" ? m : { ...m, results: (m.results || []).map(
+    ({ image, mime, ...r }) => (image ? { ...r, content: `${r.content || ""} [foto não guardada]` } : r)) }));
+  chrome.storage.session.set({ [`chat:${tabId}`]: { items: chat.items, messages } }) // photos are too large to keep
     .catch(() => {});
 }
 
@@ -119,7 +124,7 @@ async function aim() {
 function makeAgent(tabId, chat) {
   const lastSteps = () => {
     const last = chat.items[chat.items.length - 1];
-    if (last && last.kind === "steps") return last;
+    if (last && last.kind === "steps" && !last.batch) return last; // the rows of a batch have their own box
     const fresh = { kind: "steps", steps: [] };
     chat.items.push(fresh);
     return fresh;
@@ -127,18 +132,17 @@ function makeAgent(tabId, chat) {
   return new Agent({
     browser: new TabBrowser(tabId),
     backend: { turn: (args) => turn(args) },
-    approve: (request) => new Promise((resolve) => {
-      pending = { ...request, tabId, resolve: (ok) => { pending = null; resolve(ok); redraw(); } };
-      redraw();
-    }),
+    approve: (request) => ask({ ...request, tabId }),
     schedule: (args, pageUrl) => scheduleTask(args, pageUrl, tabId),
     watch: (args, pageUrl) => scheduleTask(args, pageUrl, tabId, checkWatch),
     context: () => ({ now: formatNow(new Date()), ecosystem: settings.server === "studio" }),
     onEvent: (event) => {
       if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
-      if (event.type === "step_done") {
-        const steps = lastSteps().steps;
-        steps[steps.length - 1] = { text: event.text, ok: event.ok, note: event.note };
+      if (event.type === "step_done") { // the busy step may sit above the rows of a batch
+        const box = [...chat.items].reverse().find((i) => i.kind === "steps" && i.steps.some((s) => s.busy));
+        const steps = (box || lastSteps()).steps;
+        const at = steps.findLastIndex((s) => s.busy);
+        steps[at >= 0 ? at : Math.max(steps.length - 1, 0)] = { text: event.text, ok: event.ok, note: event.note };
       }
       if (event.type === "answer") chat.items.push({ kind: "bot", text: event.text, refs: event.refs || [] });
       if (event.type === "error") chat.items.push({ kind: "error", error: event.error });
@@ -147,6 +151,33 @@ function makeAgent(tabId, chat) {
       if (tabId === currentTab) redraw();
     },
   });
+}
+
+/** Show an approval card (`request.kind`: approval, schedule, batch) and wait for the person's answer. */
+function ask(request) {
+  return new Promise((resolve) => {
+    pending = { ...request, resolve: (ok) => { pending = null; resolve(ok); redraw(); } };
+    redraw();
+  });
+}
+
+/** `batch_start` of the model in the conversation of `tabId` (src/panel/batch_flow.js). */
+function batchHandler(tabId, chat, table) {
+  return (args) => {
+    const steps = { kind: "steps", batch: true, steps: [] };
+    return runBatchFlow(args, {
+      tabId, settings, turn, table, lastTable: chat.lastTable, attached: attach.get(tabId),
+      ask: (card) => ask({ ...card, tabId }),
+      approve: (request) => ask({ ...request, tabId }),
+      stopped: () => chat.agent.stopRequested,
+      say: (text, ok) => {
+        if (!chat.items.includes(steps)) chat.items.push(steps);
+        steps.steps.push({ text, ok });
+        persist(tabId, chat);
+        if (tabId === currentTab) redraw();
+      },
+    });
+  };
 }
 
 /**
@@ -162,10 +193,7 @@ async function scheduleTask(args, pageUrl, tabId, check = checkTask) {
       failed: true };
   }
   const task = checked.task;
-  const approved = await new Promise((resolve) => {
-    pending = { kind: "schedule", task, tabId, resolve: (ok) => { pending = null; resolve(ok); redraw(); } };
-    redraw();
-  });
+  const approved = await ask({ kind: "schedule", task, tabId });
   if (!approved) {
     return { content: "Recusado pela pessoa: não programe. Pergunte o que ela quer mudar.", note: "recusado" };
   }
@@ -241,12 +269,15 @@ async function send() {
   redraw();
   const table = new Table();
   const token = () => login.accessToken();
-  chat.agent.deps.tools = { ...tableTools(table, downloadText),
+  chat.agent.deps.tools = { ...tableTools(table, downloadText), ...tabTools(tabId),
+    batch_start: batchHandler(tabId, chat, table),
     ...(settings.server === "studio" ? ecosystemHandlers(settings, token) : {}) };
+  const note = attach.note(tabId);
   const from = chat.items.length;
   const byVoice = voice.spoken();
   try {
-    await chat.agent.send(text, { mode: settings.mode, provider: settings.provider, model: settings.model }, sending);
+    await chat.agent.send(note ? `${text}\n\n${note}` : text,
+      { mode: settings.mode, provider: settings.provider, model: settings.model }, sending);
   } catch (err) {
     chat.items.push({ kind: "error", error: { what: "O assistente parou.", why: String(err.message || err) } });
   } finally {
@@ -256,6 +287,7 @@ async function send() {
     if (byVoice) voice.speak(bot ? bot.text : failure ? failure.error.what : "");
     recordExecution(settings, token, { trace: chat.agent.trace, request: text, mode: settings.mode, table,
       answer: bot ? bot.text : "", error: failure ? failure.error : null, stopped: !bot && !failure });
+    if (!table.empty) chat.lastTable = table; // a later batch may use it (source=table)
     runningTab = null;
     chrome.storage.session.remove("panelBusy").catch(() => {});
     persist(tabId, chat);
@@ -302,6 +334,7 @@ async function showTab(tabId) {
   }
   currentTab = tabId;
   if (tabId !== null) await chatOf(tabId);
+  attach.draw();
   redraw();
 }
 
@@ -394,8 +427,18 @@ if (!pinnedTab) {
 }
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   chats.delete(tabId);
+  attach.forget(tabId);
   chrome.storage.session.remove(`chat:${tabId}`).catch(() => {});
   if (tabId === currentTab && !pinnedTab) showTab(await activeTab());
+});
+
+const attach = createAttach({
+  currentTab: () => currentTab,
+  onError: async (error) => {
+    if (currentTab === null) return;
+    (await chatOf(currentTab)).items.push({ kind: "error", error });
+    redraw();
+  },
 });
 
 const routines = createRoutines({

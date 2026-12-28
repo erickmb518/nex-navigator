@@ -41,7 +41,8 @@ export async function checkWatch(task, backend, settings) {
       browser,
       backend,
       approve: async () => false, // nothing to approve: a check only reads
-      context: () => ({ now: formatNow(new Date()), scheduled: true, watch: task.condition, last_seen: task.last || "" }),
+      context: () => ({ now: formatNow(new Date()), scheduled: true, watch: task.condition, last_seen: task.last || "",
+        watch_keep: Boolean(task.keep) }),
       onEvent: (event) => {
         if (event.type === "watch") outcome = event;
         if (event.type === "error") error = event.error;

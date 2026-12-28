@@ -73,6 +73,28 @@ def model(args):
                      message="A passagem caiu para R$ 790" if met else "")]
     if args.get("scheduled"):
         return reply(f"Tarefa feita na página '{url}'.")
+    if args.get("batch_row"):
+        return batch_row(user, rest, text, names)
+    if "compare" in ask:
+        if "tabs_list" not in names:
+            return [call("tabs_list")]
+        if "tab_read" not in names:
+            listed = tool_contents(rest)[0]
+            tab = re.search(r"\[(\d+)\] Voo GRU-REC", listed)
+            return [call("tab_read", tab=int(tab.group(1)) if tab else 0)]
+        return reply("Comparação: " + text.replace("\n", " / ")[:300])
+    if "olhe a tela" in ask:
+        if "see_screen" not in names:
+            return [call("see_screen", why="ver o título")]
+        shot = [r for m in rest if m["role"] == "tool" for r in m["results"] if r.get("name") == "see_screen"][-1]
+        return reply(f"Foto: {shot.get('mime', 'sem foto')} com {len(shot.get('image', ''))} caracteres. "
+                     + shot.get("content", ""))
+    if "cadastre" in ask:
+        if "batch_start" not in names:
+            return [call("batch_start", task="Preencha Nome com {Nome} e Telefone com {Telefone} e clique em Salvar",
+                         summary="Cadastrar 3 pessoas", source="text", csv="Nome;Telefone\nAna;111\nBruno;222\nCaio;333",
+                         start_url=url)]
+        return reply("Relatório: " + tool_contents(rest)[-1])
     if "lista" in ask:
         adds = names.count("table_add")
         if names and names[-1] == "table_add" and adds < 3:
@@ -110,6 +132,25 @@ def model(args):
     if "quem mandou" in ask:
         return reply("Página: " + " / ".join(l for l in text.splitlines() if "Mensagem de" in l))
     return reply("Olá! Entendi: " + user["text"])
+
+
+def batch_row(user, rest, text, names):
+    """One row of the batch scenario: Bruno fails on purpose; the others fill the form and check the result."""
+    name = re.search(r"- Nome: (.+)", user["text"]).group(1).strip()
+    phone = re.search(r"- Telefone: (.+)", user["text"]).group(1).strip()
+    if name == "Bruno":
+        return [call("row_result", ok=False, note="Falha simulada no Bruno")]
+    ref = lambda word: int(re.search(r"\[(\d+)\][^\n]*" + word, text).group(1))  # noqa: E731
+    if "type_text" not in names:
+        return [call("type_text", ref=ref("Nome"), text=name)]
+    if names.count("type_text") == 1:
+        return [call("type_text", ref=ref("Telefone"), text=phone)]
+    if "click" not in names:
+        return [call("click", ref=ref("Salvar"))]
+    if "read_page" not in names:
+        return [call("read_page")]
+    ok = f"Salvo: {name}" in text
+    return [call("row_result", ok=ok, note=f"Salvo: {name}" if ok else "Não vi a confirmação")]
 
 
 class H(BaseHTTPRequestHandler):

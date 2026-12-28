@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 0.9.7 (2026-12-28)
+
+- **Novo: lote a partir de planilha.** "Cadastre estes leads" repete a tarefa para cada linha de uma planilha (CSV
+  anexado pelo clipe ao lado da mensagem, texto colado ou a tabela montada na conversa), até 500 linhas. A pessoa
+  aprova o lote; a primeira linha roda com ela olhando e, se ela mandar seguir, as outras rodam sozinhas (campo de
+  senha e de cartão continuam recusados). Linha com erro não para o lote; no fim o relatório (Feita / Com Erro e o
+  motivo) é baixado como planilha e resumido na conversa. Parar interrompe entre linhas.
+- **Novo: outras abas.** O assistente lista e lê as abas abertas da janela sem sair da aba da conversa: compara
+  preços de várias abas numa tabela e passa o cadastro de uma aba para o formulário desta.
+- **Novo: enxergar a tela.** Para gráfico, imagem ou PDF aberto no navegador, o assistente fotografa a aba da
+  conversa (precisa estar na frente) e manda a imagem à IA. Só a foto mais recente fica na conversa, e fotos não são
+  guardadas quando o painel fecha.
+- **Novo: vigia contínua.** "Me avise quando qualquer cliente desta fila responder" continua vigiando depois do
+  primeiro aviso e avisa cada novidade até o fim do prazo.
+
 ## 0.9.6 (2026-12-28)
 
 - Acompanha o plugin 0.9.6 (vigia conta resposta no mesmo minuto pela ordem da conversa). Sem mudança na extensão.

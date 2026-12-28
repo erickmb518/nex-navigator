@@ -68,12 +68,23 @@ segundo plano), e mostra uma notificação com o resultado.
 - Microfone: fale em vez de escrever; a resposta é lida em voz alta.
 - Tudo o que o assistente faz aparece em Habilidades → Execuções, no nexStudio, com o custo em tokens.
 
+## Lote, outras abas e tela
+
+- **Lote:** anexe um CSV pelo clipe ao lado da mensagem (ou cole as linhas, ou use a tabela montada na conversa) e
+  peça "cadastre estes leads neste portal", no modo Agir. Você aprova o lote e acompanha a primeira linha. Se ela der
+  certo, clique em **Seguir** para as outras rodarem sozinhas. Até 500 linhas, e campos de senha e de cartão são
+  sempre recusados. No fim, o relatório (Feita / Com Erro) é baixado como planilha. Planilha do Excel: salve como CSV.
+- **Outras abas:** "compare os preços destas 4 abas" vira uma tabela; "copie o cadastro da outra aba para este
+  formulário" lê a outra aba e preenche esta. O assistente só lê as outras abas.
+- **Tela:** para gráfico, imagem ou PDF aberto no navegador, o assistente fotografa a aba (ela precisa estar na frente).
+
 ## Vigias
 
 Peça "me avise quando...", em qualquer modo: "quando o preço desta passagem cair", "quando o Truco responder", "quando
 sair o boleto no portal". Você aprova o cartão **Vigiar Página?** e a extensão confere a página de tempos em tempos (de
 5 em 5 minutos a de 3 em 3 horas, por até 7 dias), só lendo. A notificação sai quando a condição acontece; a vigia
-termina aí. Cada conferência usa a IA, então prefira intervalos de 15 minutos ou mais. O navegador precisa estar
+termina aí. Para uma fila ("me avise quando qualquer cliente desta fila responder"), a vigia continua depois de
+avisar e avisa cada novidade até o fim do prazo. Cada conferência usa a IA, então prefira intervalos de 15 minutos ou mais. O navegador precisa estar
 aberto. A vigia fica em **Programadas**, onde você cancela.
 
 ## Rotinas do Web Pilot

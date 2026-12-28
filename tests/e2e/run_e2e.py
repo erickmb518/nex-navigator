@@ -18,6 +18,37 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f" :: {detail}" if detail else ""), flush=True)
 
 
+def novas(open_pair, settle, say, sw):
+    """0.9.7: other tabs, the screen and the batch from a spreadsheet."""
+    page_p, panel_p, _ = open_pair("/preco")
+    page_f, panel_f, tab_f = open_pair("/form")
+    out = say(panel_f, "compare os preços das abas")
+    check("abas: leu a outra aba", "Comparação" in out and "Voo GRU-REC" in out and "R$" in out, out[-300:])
+    sw.evaluate("async (id) => { const t = await chrome.tabs.update(id, { active: true }); "
+                "await chrome.windows.update(t.windowId, { focused: true }); }", tab_f)
+    out = say(panel_f, "olhe a tela")
+    check("tela: foto chegou ao modelo", "Foto: image/jpeg com" in out and "com 0 caracteres" not in out, out[-300:])
+    panel_f.fill("#input", "cadastre estas pessoas")
+    panel_f.click("#send")
+    panel_f.wait_for_selector("text=Aprovar Lote?", state="attached", timeout=20000)
+    card = panel_f.text_content("#chat")
+    check("lote: cartão com 3 linhas e a primeira", "3 linha(s)" in card and "Nome: Ana" in card, card[-300:])
+    panel_f.click("button[data-approval=yes]")
+    panel_f.wait_for_selector("text=Seguir Sozinho?", state="attached", timeout=30000)
+    check("lote: linha 1 feita antes de seguir", "Salvo: Ana" in page_f.text_content("#r"), page_f.text_content("#r"))
+    panel_f.click("button[data-approval=yes]")
+    out = settle(panel_f, 90)
+    check("lote: relatório com 2 feitas e 1 com erro", "2 de 3" in out and "Falha simulada no Bruno" in out, out[-400:])
+    check("lote: as 3 linhas no painel", all(f"Linha {i} de 3" in out for i in (1, 2, 3)), out[-400:])
+    check("lote: última linha cadastrada", "Salvo: Caio" in page_f.text_content("#r"), page_f.text_content("#r"))
+    downloads = sw.evaluate("async () => (await chrome.downloads.search({})).map(d => ({f: d.filename, s: d.state}))")
+    report = [open(d["f"], encoding="utf-8-sig").read() for d in downloads if d["s"] == "complete"]
+    check("lote: relatório CSV baixado", report and "Com Erro" in report[-1] and report[-1].count("Feita") == 2,
+          repr(report[-1][:300]) if report else json.dumps(downloads))
+    for p in (page_p, panel_p, page_f, panel_f):
+        p.close()
+
+
 def main(only):
     fs.start(PORT)
     with sync_playwright() as p:
@@ -156,44 +187,48 @@ def main(only):
             check("tarefa: execução registrada com nxt", ex and ex[0]["auth"].startswith("Bearer nxt_"), json.dumps(ex)[:300])
 
 
-        # 6. Rotina: gravar, salvar como rascunho e rodar a publicada
-        page3, panel3, tab3 = open_pair("/form")
-        panel3.click("#openRoutines")
-        panel3.click("#routinesBody button:has-text('Gravar')")
-        panel3.wait_for_selector("#recordingBar:not([hidden])", timeout=10000)
-        page3.fill("#nome", "Maria Souza")
-        page3.fill("#tel", "81999990000")
-        page3.click("#ok")
-        time.sleep(1.5)
-        bar = panel3.text_content("#recordingBar")
-        check("rotina: passos gravados", "3 passo" in bar, bar)
-        panel3.click("#recordingBar button:has-text('Concluir')")
-        panel3.wait_for_selector("#routinesBody input", timeout=10000)
-        panel3.fill("#routinesBody input >> nth=0", "Cadastro Teste")
-        panel3.click("#routinesBody button:has-text('Salvar')")
-        time.sleep(2)
-        saved = list(fs.ROUTINES.values())
-        check("rotina: rascunho criado no Web Pilot", saved and saved[0]["content"].get("options", {}).get("run_on") == "browser_extension",
-              json.dumps(saved)[:700])
-        page3.reload()
-        panel3.reload()
-        panel3.wait_for_selector("#input")
-        panel3.click("#openRoutines")
-        panel3.wait_for_selector("#routinesBody button:has-text('Rodar')", timeout=10000)
-        panel3.click("#routinesBody button:has-text('Rodar')")
-        time.sleep(1)
-        for i, inp in enumerate(panel3.query_selector_all("#routinesBody input")):
-            inp.fill(["João Lima", "81911112222"][i] if i < 2 else "x")
-        if panel3.query_selector("#routinesBody button.nx-btn--primary:has-text('Rodar')"):
-            panel3.click("#routinesBody button.nx-btn--primary:has-text('Rodar')")
-        for _ in range(30):
+        if not only or "novas" in only:
+            novas(open_pair, settle, say, sw)
+
+        if not only or "rotinas" in only:
+            # 6. Rotina: gravar, salvar como rascunho e rodar a publicada
+            page3, panel3, tab3 = open_pair("/form")
+            panel3.click("#openRoutines")
+            panel3.click("#routinesBody button:has-text('Gravar')")
+            panel3.wait_for_selector("#recordingBar:not([hidden])", timeout=10000)
+            page3.fill("#nome", "Maria Souza")
+            page3.fill("#tel", "81999990000")
+            page3.click("#ok")
+            time.sleep(1.5)
+            bar = panel3.text_content("#recordingBar")
+            check("rotina: passos gravados", "3 passo" in bar, bar)
+            panel3.click("#recordingBar button:has-text('Concluir')")
+            panel3.wait_for_selector("#routinesBody input", timeout=10000)
+            panel3.fill("#routinesBody input >> nth=0", "Cadastro Teste")
+            panel3.click("#routinesBody button:has-text('Salvar')")
+            time.sleep(2)
+            saved = list(fs.ROUTINES.values())
+            check("rotina: rascunho criado no Web Pilot", saved and saved[0]["content"].get("options", {}).get("run_on") == "browser_extension",
+                  json.dumps(saved)[:700])
+            page3.reload()
+            panel3.reload()
+            panel3.wait_for_selector("#input")
+            panel3.click("#openRoutines")
+            panel3.wait_for_selector("#routinesBody button:has-text('Rodar')", timeout=10000)
+            panel3.click("#routinesBody button:has-text('Rodar')")
             time.sleep(1)
-            if fs.ROUTINE_RUNS:
-                break
-        result_text = page3.text_content("#r")
-        run = fs.ROUTINE_RUNS[-1]["body"] if fs.ROUTINE_RUNS else None
-        check("rotina: rodou na página e registrou", run and run["status"] == "succeeded" and "Salvo: João Lima" in result_text,
-              f"página: {result_text!r} execução: {json.dumps(run)[:500]}")
+            for i, inp in enumerate(panel3.query_selector_all("#routinesBody input")):
+                inp.fill(["João Lima", "81911112222"][i] if i < 2 else "x")
+            if panel3.query_selector("#routinesBody button.nx-btn--primary:has-text('Rodar')"):
+                panel3.click("#routinesBody button.nx-btn--primary:has-text('Rodar')")
+            for _ in range(30):
+                time.sleep(1)
+                if fs.ROUTINE_RUNS:
+                    break
+            result_text = page3.text_content("#r")
+            run = fs.ROUTINE_RUNS[-1]["body"] if fs.ROUTINE_RUNS else None
+            check("rotina: rodou na página e registrou", run and run["status"] == "succeeded" and "Salvo: João Lima" in result_text,
+                  f"página: {result_text!r} execução: {json.dumps(run)[:500]}")
 
         bad = [e for e in errors if "favicon" not in e and "403" not in e]
         check("painel sem erros no console (fora a recusa 403 esperada)", not bad, json.dumps(bad)[:800])

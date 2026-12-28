@@ -39,6 +39,25 @@ export function pageView(snap, part = 1) {
   return { url: snap.url, title: snap.title, text: parts[index - 1], part: index, parts: parts.length };
 }
 
+/** Keep the screenshot only in the latest tool result that has one (they are large; the model saw the old ones). */
+export function dropOldImages(messages) {
+  let kept = false;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (m.role !== "tool") continue;
+    for (const r of m.results || []) {
+      if (!r.image) continue;
+      if (kept) {
+        delete r.image;
+        delete r.mime;
+        r.content = `${r.content || ""} [foto antiga omitida]`;
+      }
+      kept = true;
+    }
+  }
+  return messages;
+}
+
 /** Short Portuguese description of a call, for the panel's step list (typed text is left out). */
 export function describeCall(call) {
   const a = call.args || {};
@@ -51,6 +70,8 @@ export function describeCall(call) {
     watch_result: a.met ? "Condição aconteceu" : "Conferir a condição",
     table_add: `Juntar ${(a.rows || []).length} linha(s) à tabela`, table_save: `Baixar ${a.filename || "tabela"}.csv`,
     ecosystem_tools: "Ver consultas do ecossistema", ecosystem_read: `Consultar ${a.tool || "outro sistema"}`,
+    tabs_list: "Ver abas abertas", tab_read: `Ler a aba [${a.tab}]`, see_screen: "Olhar a tela",
+    batch_start: `Lote "${a.summary || "planilha"}"`, row_result: a.ok ? "Linha feita" : "Linha com erro",
   };
   return texts[call.name] || call.name;
 }
@@ -125,7 +146,8 @@ export class Agent {
         user.page = pageView(this.lastSnap);
       } catch (err) {
         this.lastSnap = null;
-        user.text = `${text}\n\n(A página atual não pode ser lida: ${err.message})`;
+        user.text = `${text}\n\n(A página atual não pode ser lida: ${err.message}. Para ver o que aparece nela, `
+          + "use 'see_screen'.)";
       }
       if (pointed.length) {
         user.refs = [];
@@ -139,6 +161,7 @@ export class Agent {
       if (mode === "act") await browser.overlay(true).catch(() => {});
       for (;;) {
         const extra = this.deps.context ? this.deps.context() : {};
+        dropOldImages(this.messages);
         const answer = await backend.turn({ messages: this.messages, provider, model, mode, page_url: pageUrl,
           ...extra });
         if (answer && answer.usage) {
@@ -171,6 +194,13 @@ export class Agent {
             results.push({ id: call.id, name: call.name, content: "Conferência registrada." });
             continue;
           }
+          if (call.name === "row_result") { // the end of one row of a batch (batch.js)
+            const r = call.args || {};
+            onEvent({ type: "row", ok: r.ok === true, note: String(r.note || "").slice(0, 200) });
+            watched = true;
+            results.push({ id: call.id, name: call.name, content: "Linha registrada." });
+            continue;
+          }
           if (call.name === "reply") {
             replied = String((call.args || {}).answer || answer.text || "");
             replyRefs = await this.pinRefs((call.args || {}).refs);
@@ -189,7 +219,8 @@ export class Agent {
           failures = result.failed ? failures + 1 : 0;
           onEvent({ type: "step_done", text: describeCall(call), ok: !result.failed, note: result.note || "" });
           results.push({ id: call.id, name: call.name, ...(result.page ? { page: result.page } : {}),
-            ...(result.page ? {} : { content: result.content }) });
+            ...(result.page ? {} : { content: result.content }),
+            ...(result.image ? { image: result.image, mime: result.mime || "image/jpeg" } : {}) });
         }
         this.messages.push({ role: "tool", results });
         if (replied !== null) {
