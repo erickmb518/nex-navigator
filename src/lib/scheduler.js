@@ -251,7 +251,7 @@ async function readSite(task, url) {
       },
     });
     await agent.send(`Resumo programado aprovado pela pessoa. O que procurar: ${task.focus}`,
-      { mode: "ask", provider: settings.provider, model: settings.model });
+      { mode: "ask", provider: settings.provider, model: settings.model, tail: true });
   } catch (err) {
     error = { what: String(err.message || err) };
   } finally {

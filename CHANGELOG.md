@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.2 (2026-12-29)
+
+- Corrigido: a vigia não via a resposta numa conversa longa (WhatsApp), porque cada conferência lia só o começo da
+  página, onde fica o aviso de mensagens mais antigas. Agora a conferência da vigia e cada site do resumo mandam o
+  início e o fim da página juntos, e as mensagens novas ficam no fim.
+
 ## 0.10.1 (2026-12-29)
 
 - Corrigido: depois de **Olhar a Tela**, a IA do nexStudio recusava o pedido ("Requests ending with a model turn are

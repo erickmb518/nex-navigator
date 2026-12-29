@@ -46,3 +46,13 @@ test("conversa contínua termina com 'parar' e frases parecidas", () => {
   for (const said of ["parar", "Pare.", "encerrar a conversa", "chega por hoje", "tchau"]) assert.ok(isStop(said), said);
   for (const said of ["parar a ligação do cliente", "qual o preço?", ""]) assert.ok(!isStop(said), said);
 });
+
+test("conferência de vigia vê o início e o fim de uma conversa longa", async () => {
+  const { pageView } = await import("../../src/lib/agent.js");
+  const lines = Array.from({ length: 4000 }, (_, i) => `Mensagem de [17:${String(i % 60).padStart(2, "0")}] Truco: linha ${i}`);
+  const view = pageView({ url: "https://web.whatsapp.com/", title: "WhatsApp", lines }, 1, true);
+  assert.ok(view.tail && view.parts > 2);
+  assert.match(view.text, /linha 0\n/);
+  assert.match(view.text, /linha 3999$/);
+  assert.equal(pageView({ url: "u", title: "t", lines: ["curta"] }, 1, true).tail, undefined);
+});

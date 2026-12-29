@@ -51,7 +51,7 @@ export async function checkWatch(task, backend, settings) {
       },
     });
     await agent.send(`Conferência da vigia: ${task.condition}`, { mode: "ask", provider: settings.provider,
-      model: settings.model });
+      model: settings.model, tail: true });
   } catch (err) {
     error = { what: "A conferência parou.", why: String(err.message || err) };
   } finally {

@@ -32,9 +32,17 @@ export function splitParts(lines, size = PART_SIZE) {
   return parts.length ? parts : [""];
 }
 
-/** The page as sent to the plugin: {url, title, text, part, parts}. */
-export function pageView(snap, part = 1) {
+/**
+ * The page as sent to the plugin: {url, title, text, part, parts}. With `tail` (checks of a watch, digest sites) a
+ * long page goes as its first and last parts together: in a chat the newest messages are at the end, and a check
+ * that only saw the beginning reported "nothing new" with the answer already on screen.
+ */
+export function pageView(snap, part = 1, tail = false) {
   const parts = splitParts(snap.lines || []);
+  if (tail && parts.length > 1) {
+    return { url: snap.url, title: snap.title, part: 1, parts: parts.length, tail: true,
+      text: `${parts[0]}\n\n[... partes 2 a ${parts.length - 1} omitidas ...]\n\n${parts[parts.length - 1]}` };
+  }
   const index = Math.min(Math.max(1, part), parts.length);
   return { url: snap.url, title: snap.title, text: parts[index - 1], part: index, parts: parts.length };
 }
@@ -131,7 +139,7 @@ export class Agent {
   }
 
   /** Handle one message of the person. Returns when the model replied, failed, or the person stopped. */
-  async send(text, { mode, provider, model }, pointed = []) {
+  async send(text, { mode, provider, model, tail = false }, pointed = []) {
     if (this.running) throw new Error("o assistente já está trabalhando");
     this.running = true;
     this.stopRequested = false;
@@ -144,7 +152,7 @@ export class Agent {
       try {
         this.lastSnap = await browser.snapshot();
         this.seen(this.lastSnap);
-        user.page = pageView(this.lastSnap);
+        user.page = pageView(this.lastSnap, 1, tail);
       } catch (err) {
         this.lastSnap = null;
         user.text = `${text}\n\n(A página atual não pode ser lida: ${err.message}. Para ver o que aparece nela, `
