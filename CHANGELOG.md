@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.1 (2026-12-29)
+
+- Corrigido: depois de **Olhar a Tela**, a IA do nexStudio recusava o pedido ("Requests ending with a model turn are
+  not supported"). A correção é no plugin, que agora manda a foto no formato do Gemini 3; a extensão só acompanha o
+  número da versão.
+
 ## 0.10.0 (2026-12-28)
 
 - **Novo: vigia que age.** Agora dá para pedir "quando abrir vaga, reserve" ou "quando o cliente responder, mande a
