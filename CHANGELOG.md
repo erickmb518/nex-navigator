@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.4 (2026-12-29)
+
+- Voz: o microfone e a conversa contínua só enviam depois de 5 segundos de silêncio. Pausas curtas para pensar não
+  cortam mais a frase. Apertar o microfone envia na hora; desligar a conversa contínua descarta o que estava sendo
+  ditado.
+
 ## 0.10.3 (2026-12-29)
 
 - Corrigido: numa conversa longa (WhatsApp), o assistente dizia que a última mensagem era uma antiga, porque lia só

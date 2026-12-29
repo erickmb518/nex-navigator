@@ -56,3 +56,10 @@ test("conferência de vigia vê o início e o fim de uma conversa longa", async 
   assert.match(view.text, /linha 3999$/);
   assert.equal(pageView({ url: "u", title: "t", lines: ["curta"] }, 1, true).tail, undefined);
 });
+
+test("ditado junta os trechos e só termina com 5 s de silêncio", async () => {
+  const { joined, SILENCE_MS } = await import("../../src/panel/voice.js");
+  assert.equal(SILENCE_MS, 5000);
+  assert.equal(joined("qual foi a última mensagem", " e a que horas "), "qual foi a última mensagem e a que horas");
+  assert.equal(joined("", "oi"), "oi");
+});
