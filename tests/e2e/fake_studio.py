@@ -12,6 +12,7 @@ TASKS = {"n": 0}
 PRICE = {"value": "R$ 845"}
 CALLS = {"n": 0}
 VAGA = {"open": False, "reserved": 0}
+WRITES = []
 
 
 def page_html(path, query):
@@ -174,6 +175,14 @@ def model(args):
         if "table_save" not in names:
             return [call("table_save", filename="Clientes Teste", summary="3 páginas")]
         return reply(f"Pronto: tabela salva. Resultados: {tool_contents(rest)[-1]}")
+    if "como lead" in ask:
+        if "ecosystem_write_tools" not in names:
+            return [call("ecosystem_write_tools", system="spot")]
+        if "ecosystem_write" not in names:
+            nome = "Ana" if "ana" in ask else "Bia"
+            return [call("ecosystem_write", tool="spot_lead_criar", summary=f"Criar o lead {nome} no nexSpot",
+                         arguments_json=json.dumps({"nome": nome, "telefone": "5581999990000"}))]
+        return reply("Gravação: " + tool_contents(rest)[-1])
     if "truco" in ask:
         if "ecosystem_tools" not in names:
             return [call("ecosystem_tools", system="chat")]
@@ -252,6 +261,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/api/ecossistema/leitura/ferramentas":
             return self._send(200, [{"nome": "chat_contacts_get", "sistema": "chat", "descricao": "Contato",
                                      "argumentos": {"type": "object"}}])
+        if u.path == "/api/ecossistema/escrita/ferramentas":
+            return self._send(200, [{"nome": "spot_lead_criar", "sistema": "spot", "descricao": "Cria lead",
+                                     "argumentos": {"type": "object"}}])
         self._send(404, {"detail": "não existe no falso"})
 
     def do_POST(self):
@@ -279,6 +291,11 @@ class H(BaseHTTPRequestHandler):
                 return self._send(403, {"detail": "muda o outro sistema; só consulta."})
             return self._send(200, {"ferramenta": body["ferramenta"], "resultado": {"nome": "Truco", "telefone": "5581999"},
                                     "cortado": False})
+        if u.path == "/api/ecossistema/escrita/chamar":
+            if body.get("confirmado") is not True:
+                return self._send(428, {"detail": "sem aprovação"})
+            WRITES.append(body)
+            return self._send(200, {"ferramenta": body["ferramenta"], "resultado": {"id": 42}, "cortado": False})
         if u.path == "/reservar":
             VAGA["reserved"] += 1
             return self._send(200, {"ok": True})

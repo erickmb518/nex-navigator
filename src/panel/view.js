@@ -133,10 +133,11 @@ export function setAiming(on) {
 function approvalCard(pending) {
   const card = el("div", "card card--warn");
   card.setAttribute("role", "alertdialog");
-  card.setAttribute("aria-label", "Aprovar ação");
-  card.appendChild(el("div", "card__title", "Aprovar Ação?"));
-  const lines = [`O assistente quer ${pending.reason}.`];
-  if (pending.text) lines.push(`Texto: "${pending.text.slice(0, 300)}"`);
+  const title = pending.title || "Aprovar Ação?";
+  card.setAttribute("aria-label", title.replace("?", ""));
+  card.appendChild(el("div", "card__title", title));
+  const lines = pending.lines ? [...pending.lines] : [`O assistente quer ${pending.reason}.`];
+  if (!pending.lines && pending.text) lines.push(`Texto: "${pending.text.slice(0, 300)}"`);
   card.appendChild(el("div", "card__text", lines.join("\n")));
   const actions = el("div", "card__actions");
   const refuse = el("button", "nx-btn nx-btn--secondary nx-btn--sm", "Recusar");

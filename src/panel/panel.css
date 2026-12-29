@@ -115,6 +115,7 @@ button, input, select, textarea { font-family: inherit; }
 .routine-param__label { font-size: 12px; line-height: 16px; color: var(--text-secondary); overflow-wrap: anywhere; }
 
 #voice[aria-pressed="true"] { background: var(--danger-soft); color: var(--danger); }
+#callToggle[aria-pressed="true"] { background: var(--danger-soft); color: var(--danger); }
 .mic-page { display: grid; place-items: center; min-height: 100vh; background: var(--surface-0); color: var(--text); }
 .mic-page__box { max-width: 420px; display: grid; gap: var(--space-3); padding: var(--space-6); }
 .mic-page__title { font-size: 18px; font-weight: 600; margin: 0; }

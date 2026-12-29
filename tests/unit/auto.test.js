@@ -68,3 +68,24 @@ test("depois da resposta o microfone espera 5 s pelo próximo pedido", async () 
   const { FOLLOW_UP_MS } = await import("../../src/panel/voice.js");
   assert.equal(FOLLOW_UP_MS, 5000);
 });
+
+test("ligação: relógio, palavra de chamada e transcrição com limite", async () => {
+  const { formatClock, wakeQuestion, appendLine, MAX_CHARS } = await import("../../src/panel/call.js");
+  assert.equal(formatClock(65_000), "01:05");
+  assert.equal(formatClock(3_725_000), "1:02:05");
+  assert.equal(wakeQuestion("Assistente, o que ele pediu mesmo?"), "o que ele pediu mesmo?");
+  assert.equal(wakeQuestion("e aí o assistente do banco ligou"), null);
+  assert.equal(wakeQuestion("o boleto vence dia 10"), null);
+  let lines = appendLine([], 5000, "  quero  o boleto ");
+  assert.deepEqual(lines, ["[00:05] quero o boleto"]);
+  for (let i = 0; i < 2000; i += 1) lines = appendLine(lines, i * 1000, "x".repeat(50));
+  assert.ok(lines.join("\n").length <= MAX_CHARS);
+  assert.ok(!lines.includes("[00:05] quero o boleto"));
+});
+
+test("cartão de gravação no ecossistema mostra sistema, resumo e campos", async () => {
+  const { writeCardLines } = await import("../../src/lib/studio_api.js");
+  const lines = writeCardLines("spot_lead_criar", "Criar o lead Ana", { nome: "Ana", telefone: "5581999990000" });
+  assert.equal(lines[0], "Gravar no nexSpot: Criar o lead Ana");
+  assert.ok(lines.includes("• nome: Ana") && lines.includes("• telefone: 5581999990000"));
+});

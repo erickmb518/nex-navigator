@@ -78,6 +78,7 @@ export function describeCall(call) {
     watch_result: a.met ? "Condição aconteceu" : "Conferir a condição",
     table_add: `Juntar ${(a.rows || []).length} linha(s) à tabela`, table_save: `Baixar ${a.filename || "tabela"}.csv`,
     ecosystem_tools: "Ver consultas do ecossistema", ecosystem_read: `Consultar ${a.tool || "outro sistema"}`,
+    ecosystem_write_tools: "Ver gravações do ecossistema", ecosystem_write: `Gravar: ${a.summary || a.tool || ""}`,
     shortcut_save: `Salvar atalho "${a.name || ""}"`, schedule_digest: `Programar resumo "${a.summary || ""}"`, site_note_save: "Guardar dica do site",
     attachment_view: "Ver documento anexado", tabs_list: "Ver abas abertas", tab_read: `Ler a aba [${a.tab}]`, see_screen: "Olhar a tela",
     batch_start: `Lote "${a.summary || "planilha"}"`, repeat_task: `Repetir "${a.summary || "tarefa"}"`, row_result: a.ok ? "Linha feita" : "Linha com erro",

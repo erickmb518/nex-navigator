@@ -26,6 +26,7 @@ import { runBatchFlow } from "./batch_flow.js";
 import { runRepeatFlow } from "./repeat_flow.js";
 import { createAttach } from "./attach.js";
 import { scheduleFlow } from "./schedule_flow.js";
+import { createCall } from "./call.js";
 import { checkDigest } from "../lib/digest.js";
 import { extraTools } from "./extra_tools.js";
 import { createShortcuts } from "./shortcuts_view.js";
@@ -140,7 +141,8 @@ function makeAgent(tabId, chat) {
     approve: (request) => ask({ ...request, tabId }),
     schedule: (args, pageUrl) => scheduleTask(args, pageUrl, tabId),
     watch: (args, pageUrl) => scheduleTask(args, pageUrl, tabId, checkWatch),
-    context: () => ({ now: formatNow(new Date()), ecosystem: settings.server === "studio", site_notes: notesOf(chat) }),
+    context: () => ({ now: formatNow(new Date()), ecosystem: settings.server === "studio", site_notes: notesOf(chat),
+      ...(call.active() ? { call_transcript: call.transcript() } : {}) }),
     onEvent: (event) => {
       if (event.type === "step") lastSteps().steps.push({ text: event.text, busy: true });
       if (event.type === "step_done") { // the busy step may sit above the rows of a batch
@@ -252,7 +254,8 @@ async function send() {
     schedule_digest: (args) => scheduleTask(args, chat.agent.lastSnap ? chat.agent.lastSnap.url : "", tabId, checkDigest),
     ...extraTools({ pageUrl: () => (chat.agent.lastSnap ? chat.agent.lastSnap.url : ""), doc: () => attach.doc(tabId),
       notesChanged: (host, notes) => { chat.notes = { ...chat.notes, [host]: notes }; } }),
-    ...(settings.server === "studio" ? ecosystemHandlers(settings, token) : {}) };
+    ...(settings.server === "studio" ? ecosystemHandlers(settings, token, fetch,
+      settings.mode === "act" ? (card) => ask({ ...card, tabId }) : null) : {}) };
   const note = attach.note(tabId);
   const tabUrl = (await chrome.tabs.get(tabId).catch(() => ({}))).url || "";
   chat.notes = { [hostOf(tabUrl)]: await notesFor(hostOf(tabUrl)) };
@@ -350,6 +353,18 @@ async function saveSettingsForm() {
 
 $("send").addEventListener("click", send);
 const voice = createVoice({ onFinal: () => send(), busy: () => runningTab !== null });
+const call = createCall({
+  voiceButton: $("voice"),
+  onAsk: (question) => { // "assistente, ..." said during the call
+    if (runningTab !== null) return;
+    $("input").value = question;
+    send();
+  },
+  confirm: () => ask({ kind: "approval", tabId: currentTab, title: "Ouvir Ligação?", lines: [
+    "O painel transcreve o que o microfone capta (você e o cliente no viva-voz) até você encerrar.",
+    "A transcrição fica só neste painel, vai para a IA só quando você pergunta algo e é apagada ao encerrar.",
+    "Avise o cliente que a ligação está sendo transcrita, se a lei ou a política da empresa pedir."] }),
+});
 $("aim").addEventListener("click", aim);
 $("input").addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {

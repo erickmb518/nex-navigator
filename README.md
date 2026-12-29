@@ -68,6 +68,10 @@ segundo plano), e mostra uma notificação com o resultado.
 - Microfone: fale em vez de escrever. Ele envia depois de 5 segundos de silêncio, e a resposta é lida em voz alta.
   Depois de ler, ele ouve por mais 5 segundos: se você falar, é o próximo pedido, e a conversa segue sem tocar no
   painel. Silêncio, um clique no microfone ou "parar" encerram.
+- Ouvir Ligação (botão de fone): transcreve a ligação em viva-voz enquanto você atende. Pergunte por escrito ou diga
+  "assistente, o que ele pediu?". A transcrição fica só no painel e some ao encerrar.
+- "Salve este contato como lead no nexSpot": no modo Agir, o assistente grava nos outros sistemas da nexNation em seu
+  nome, sempre com o cartão de aprovação.
 - Tudo o que o assistente faz aparece em Habilidades → Execuções, no nexStudio, com o custo em tokens.
 
 ## Lote, outras abas e tela

@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 0.11.0 (2026-12-29)
+
+- **Novo: gravar nos outros sistemas da nexNation.** No modo Agir, "salve este contato como lead no nexSpot" ou "crie
+  o contato no nexChat". Cada gravação mostra o cartão **Gravar Dados?** com o sistema, o resumo e os campos, e só
+  acontece depois do Aprovar. Ela é feita em seu nome, com as suas permissões no sistema. Excluir, cancelar e
+  configurar continuam só no próprio sistema. Precisa do nexStudio com a gravação liberada.
+- **Novo: Ouvir Ligação.** O botão de fone, ao lado do microfone, transcreve a ligação em viva-voz (você e o cliente).
+  Pergunte por escrito ou diga "assistente, o que ele pediu?": a resposta usa a transcrição e termina com o próximo
+  passo. A transcrição fica só no painel, vai para a IA só quando você pergunta e é apagada ao encerrar. Nada é lido
+  em voz alta enquanto a ligação é ouvida. Antes de começar, o painel lembra de avisar o cliente quando a lei ou a
+  empresa pedir.
+
 ## 0.10.6 (2026-12-29)
 
 - Voz: depois de ler a resposta, o microfone espera 5 segundos (antes, 8) pelo próximo pedido antes de desligar.

@@ -42,6 +42,7 @@
 </main>
 
 <div class="recording" id="recordingBar" hidden role="status"></div>
+<div class="recording" id="callBar" hidden role="status"><span class="recording__dot" aria-hidden="true"></span><span class="recording__text" id="callClock"></span><button class="nx-btn nx-btn--secondary nx-btn--sm" id="callEnd" type="button">Encerrar</button></div>
 <p class="aim-hint" id="aimHint" hidden>Clique num elemento da página para apontar. Esc cancela.</p>
 <div class="pointed" id="pointed" hidden aria-label="Elementos apontados"></div>
 <div class="pointed" id="attached" hidden aria-label="Planilha anexada"></div>
@@ -51,6 +52,7 @@
   <input id="sheetFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,image/jpeg,image/png,image/webp,.pdf,application/pdf" hidden>
   <textarea id="input" class="nx-input" rows="2" placeholder="Pergunte ou peça algo sobre esta página…" aria-label="Mensagem"></textarea>
   <button class="nx-btn nx-btn--ghost nx-btn--sm nx-btn--icon" id="voice" type="button" aria-pressed="false" title="Falar" aria-label="Falar"><svg class="nx-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg></button>
+  <button class="nx-btn nx-btn--ghost nx-btn--sm nx-btn--icon" id="callToggle" type="button" aria-pressed="false" title="Ouvir ligação" aria-label="Ouvir ligação"><svg class="nx-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg></button>
   <button class="nx-btn nx-btn--primary" id="send">Enviar</button>
   <button class="nx-btn nx-btn--danger" id="stop" hidden>Parar</button>
 </footer>

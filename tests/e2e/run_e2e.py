@@ -133,6 +133,29 @@ def automatico(open_pair, settle, say, sw):
     page.close(); panel.close()
 
 
+def gravacao(open_pair, settle, say, sw):
+    """0.11.0: writing in another system only after the card."""
+    page, panel, _ = open_pair("/lista?p=1")
+    panel.fill("#input", "salve a Ana como lead no nexSpot")
+    panel.click("#send")
+    panel.wait_for_selector("text=Gravar Dados?", state="attached", timeout=20000)
+    card = panel.text_content("#chat")
+    check("gravação: cartão com sistema e campos", "Gravar no nexSpot: Criar o lead Ana" in card and "• telefone: 5581999990000" in card,
+          card[-300:])
+    check("gravação: nada antes do Sim", fs.WRITES == [], str(fs.WRITES))
+    panel.click("button[data-approval=yes]")
+    out = settle(panel)
+    check("gravação: gravou com confirmado", len(fs.WRITES) == 1 and fs.WRITES[0]["confirmado"] is True
+          and fs.WRITES[0]["argumentos"]["nome"] == "Ana" and "Gravado" in out, f"{fs.WRITES} :: {out[-200:]}")
+    panel.fill("#input", "salve a Bia como lead no nexSpot")
+    panel.click("#send")
+    panel.wait_for_selector("text=Gravar Dados?", state="attached", timeout=20000)
+    panel.click("button[data-approval=no]")
+    out = settle(panel)
+    check("gravação: recusada não grava", len(fs.WRITES) == 1 and "recusou" in out, out[-200:])
+    page.close(); panel.close()
+
+
 def main(only):
     fs.start(PORT)
     with sync_playwright() as p:
@@ -273,6 +296,9 @@ def main(only):
 
         if not only or "novas" in only:
             novas(open_pair, settle, say, sw)
+
+        if not only or "gravacao" in only:
+            gravacao(open_pair, settle, say, sw)
 
         if not only or "automatico" in only:
             automatico(open_pair, settle, say, sw)
