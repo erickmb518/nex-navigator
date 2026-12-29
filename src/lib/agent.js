@@ -33,7 +33,7 @@ export function splitParts(lines, size = PART_SIZE) {
 }
 
 /**
- * The page as sent to the plugin: {url, title, text, part, parts}. With `tail` (checks of a watch, digest sites) a
+ * The page as sent to the plugin: {url, title, text, part, parts}. With `tail` (every turn since 0.10.3) a
  * long page goes as its first and last parts together: in a chat the newest messages are at the end, and a check
  * that only saw the beginning reported "nothing new" with the answer already on screen.
  */
@@ -139,7 +139,7 @@ export class Agent {
   }
 
   /** Handle one message of the person. Returns when the model replied, failed, or the person stopped. */
-  async send(text, { mode, provider, model, tail = false }, pointed = []) {
+  async send(text, { mode, provider, model, tail = true }, pointed = []) {
     if (this.running) throw new Error("o assistente já está trabalhando");
     this.running = true;
     this.stopRequested = false;

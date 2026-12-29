@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.10.3 (2026-12-29)
+
+- Corrigido: numa conversa longa (WhatsApp), o assistente dizia que a última mensagem era uma antiga, porque lia só
+  o começo da página. Agora todo pedido manda o início e o fim da página juntos, como a vigia já fazia desde a 0.10.2.
+
 ## 0.10.2 (2026-12-29)
 
 - Corrigido: a vigia não via a resposta numa conversa longa (WhatsApp), porque cada conferência lia só o começo da
