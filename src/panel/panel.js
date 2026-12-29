@@ -268,7 +268,6 @@ async function send() {
     const failure = added.find((i) => i.kind === "error");
     const bot = added.filter((i) => i.kind === "bot").pop();
     if (byVoice) voice.speak(bot ? bot.text : failure ? failure.error.what : "");
-    else if (voice.looping()) voice.resume();
     recordExecution(settings, token, { trace: chat.agent.trace, request: text, mode: settings.mode, table,
       answer: bot ? bot.text : "", error: failure ? failure.error : null, stopped: !bot && !failure });
     if (!table.empty) chat.lastTable = table; // a later batch may use it (source=table)

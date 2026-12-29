@@ -42,7 +42,7 @@ test("resumo: uma linha por site e falha de um não derruba os outros", async ()
   assert.equal(digestText([{ host: "a.test", text: "  x \n y " }]), "a.test: x y");
 });
 
-test("conversa contínua termina com 'parar' e frases parecidas", () => {
+test("conversa por voz termina com 'parar' e frases parecidas", () => {
   for (const said of ["parar", "Pare.", "encerrar a conversa", "chega por hoje", "tchau"]) assert.ok(isStop(said), said);
   for (const said of ["parar a ligação do cliente", "qual o preço?", ""]) assert.ok(!isStop(said), said);
 });
@@ -62,4 +62,9 @@ test("ditado junta os trechos e só termina com 5 s de silêncio", async () => {
   assert.equal(SILENCE_MS, 5000);
   assert.equal(joined("qual foi a última mensagem", " e a que horas "), "qual foi a última mensagem e a que horas");
   assert.equal(joined("", "oi"), "oi");
+});
+
+test("depois da resposta o microfone espera 8 s pelo próximo pedido", async () => {
+  const { FOLLOW_UP_MS } = await import("../../src/panel/voice.js");
+  assert.equal(FOLLOW_UP_MS, 8000);
 });

@@ -5,15 +5,19 @@
 // The side panel cannot show the browser's microphone question, so the first time the extension opens mic.html in a
 // tab to ask it; after the person allows, the panel uses the microphone directly.
 //
-// Conversa contínua (0.10.0, button next to the microphone): after the answer is read aloud, the panel listens again
-// by itself, so the person talks without touching the panel (during a call, for example). Saying "parar" or pressing
-// the button again ends it. It never listens while the answer is being spoken, so it does not hear itself.
+// Conversa por voz (0.10.5, one button): after the answer is read aloud the microphone keeps listening for 8 s; if
+// the person speaks, it is the next message, and so on, so a call can go on without touching the panel. Silence in
+// those 8 s, a click on the microphone or saying "parar" ends it. It never listens while the answer is being spoken,
+// so it does not hear itself.
 const $ = (id) => document.getElementById(id);
 
 const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 
 /** How long without speech ends a dictated message (0.10.4: short pauses no longer cut it). */
 export const SILENCE_MS = 5000;
+
+/** After an answer is read aloud, how long the microphone waits for a follow-up before turning off (0.10.5). */
+export const FOLLOW_UP_MS = 8000;
 
 /** Two pieces of dictation joined with one space. Pure. */
 export function joined(a, b) {
@@ -34,41 +38,42 @@ export function isStop(text) {
 
 export function createVoice({ onFinal, busy = () => false }) {
   const button = $("voice");
-  const loopButton = $("voiceLoop");
   let recognition = null;
   let spokeLast = false;
-  let loop = false;
+  let conversing = false; // a voice conversation is going on: after each answer the panel listens again
   if (!Recognition) {
     button.hidden = true;
-    loopButton.hidden = true;
-    return { speak: () => {}, spoken: () => false, looping: () => false };
+    return { speak: () => {}, spoken: () => false };
   }
 
-  const setLoop = (on) => {
-    loop = on;
-    loopButton.setAttribute("aria-pressed", on ? "true" : "false");
-    loopButton.title = on ? "Encerrar conversa contínua" : "Conversa contínua";
-    loopButton.setAttribute("aria-label", loopButton.title);
-  };
-
-  /** Listen again in a continuous conversation, unless the assistant is working or speaking. */
-  const again = () => {
-    if (loop && !session && !busy() && !speechSynthesis.speaking) listen();
-  };
-
-  const setListening = (on) => {
+  const setListening = (on, followUp = false) => {
     button.setAttribute("aria-pressed", on ? "true" : "false");
-    button.title = on ? "Parar de ouvir" : "Falar";
+    button.title = !on ? "Falar" : followUp ? "Ouvindo: fale de novo ou aguarde para encerrar" : "Parar de ouvir";
     button.setAttribute("aria-label", button.title);
   };
 
-  let session = null; // the message being dictated: {before, committed, last, timer, done, cancel}
+  /** After an answer is read aloud, listen for a follow-up (unless the assistant is working or speaking). */
+  const followUp = () => {
+    if (conversing && !session && !busy() && !speechSynthesis.speaking) listen(true);
+  };
+
+  let session = null; // the message being dictated: {before, committed, last, started, followUp, timer, done, cancel}
 
   /** Dictate a message: it is sent only after SILENCE_MS without speech (pauses to think do not cut it). */
-  function listen() {
+  function listen(isFollowUp = false) {
     speechSynthesis.cancel();
-    session = { before: $("input").value.trim(), committed: "", last: 0, timer: null, done: false, cancel: false };
-    setListening(true);
+    conversing = true;
+    session = { before: $("input").value.trim(), committed: "", last: 0, started: Date.now(), followUp: isFollowUp,
+      timer: null, done: false, cancel: false };
+    setListening(true, isFollowUp);
+    if (isFollowUp) { // nobody spoke after the answer: the conversation ends by itself
+      const current = session;
+      current.timer = setTimeout(() => {
+        if (current.committed || current.last) return;
+        current.done = true;
+        if (recognition) recognition.stop();
+      }, FOLLOW_UP_MS);
+    }
     start(session);
   }
 
@@ -93,15 +98,18 @@ export function createVoice({ onFinal, busy = () => false }) {
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         current.done = true;
         current.cancel = true;
-        setLoop(false);
         chrome.tabs.create({ url: chrome.runtime.getURL("src/panel/mic.html") });
       }
     };
     recognition.onend = () => {
       recognition = null;
       current.committed = joined(current.committed, heard);
-      // The browser ends recognition by itself after a pause: keep listening while the silence is shorter than 5 s.
-      if (!current.done && current.committed && Date.now() - current.last < SILENCE_MS) {
+      heard = "";
+      // The browser ends recognition by itself after a pause: keep listening while the silence is shorter than 5 s,
+      // and, after an answer, during the whole follow-up window.
+      const speaking = current.committed && Date.now() - current.last < SILENCE_MS;
+      const waiting = !current.committed && current.followUp && Date.now() - current.started < FOLLOW_UP_MS;
+      if (!current.done && (speaking || waiting)) {
         start(current);
         return;
       }
@@ -116,9 +124,9 @@ export function createVoice({ onFinal, busy = () => false }) {
     setListening(false);
     const input = $("input");
     const heard = current.committed;
-    if (current.cancel || (loop && isStop(heard))) {
+    if (current.cancel || isStop(heard)) {
       input.value = current.before;
-      if (!current.cancel) setLoop(false);
+      conversing = false;
       return;
     }
     if (heard.trim()) {
@@ -126,7 +134,7 @@ export function createVoice({ onFinal, busy = () => false }) {
       onFinal();
       return;
     }
-    if (loop) setTimeout(again, 300); // nothing said: keep listening
+    conversing = false; // nothing said: the microphone turns off
   }
 
   /** End the dictation now: send what was heard (`cancel` false) or drop it. */
@@ -138,23 +146,13 @@ export function createVoice({ onFinal, busy = () => false }) {
     else finish(session);
   }
 
-  loopButton.addEventListener("click", () => {
-    if (loop) {
-      setLoop(false);
-      endNow(true);
-      speechSynthesis.cancel();
-      return;
-    }
-    setLoop(true);
-    again();
-  });
-
   button.addEventListener("click", () => {
-    if (session) {
+    if (session) { // sends now what was said; with nothing said, ends the conversation
       endNow(false);
       return;
     }
-    if (speechSynthesis.speaking) {
+    if (speechSynthesis.speaking) { // stop the voice and the conversation
+      conversing = false;
       speechSynthesis.cancel();
       return;
     }
@@ -168,20 +166,18 @@ export function createVoice({ onFinal, busy = () => false }) {
       spokeLast = false;
       return was;
     },
-    looping: () => loop,
-    /** The panel finished a message without a spoken answer: listen again in a continuous conversation. */
-    resume: () => setTimeout(again, 300),
+    /** Read the answer aloud; then listen for a follow-up for FOLLOW_UP_MS. */
     speak(text) {
       const say = speakable(text);
       if (!say) {
-        setTimeout(again, 300);
+        setTimeout(followUp, 300);
         return;
       }
       const utterance = new SpeechSynthesisUtterance(say);
       utterance.lang = "pt-BR";
       const voice = speechSynthesis.getVoices().find((v) => v.lang === "pt-BR");
       if (voice) utterance.voice = voice;
-      utterance.onend = () => setTimeout(again, 300);
+      utterance.onend = () => setTimeout(followUp, 300);
       speechSynthesis.speak(utterance);
     },
   };

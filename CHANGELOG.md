@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.5 (2026-12-29)
+
+- Voz num botão só: o botão de ondas saiu. O microfone envia depois de 5 segundos de silêncio, lê a resposta e volta a
+  ouvir por 8 segundos. Se você falar, é o próximo pedido; em silêncio, ele desliga sozinho. Um clique no microfone
+  ou dizer "parar" encerram a qualquer momento.
+
 ## 0.10.4 (2026-12-29)
 
 - Voz: o microfone e a conversa contínua só enviam depois de 5 segundos de silêncio. Pausas curtas para pensar não
