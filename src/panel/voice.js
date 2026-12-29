@@ -5,9 +5,9 @@
 // The side panel cannot show the browser's microphone question, so the first time the extension opens mic.html in a
 // tab to ask it; after the person allows, the panel uses the microphone directly.
 //
-// Conversa por voz (0.10.5, one button): after the answer is read aloud the microphone keeps listening for 8 s; if
+// Conversa por voz (0.10.5, one button): after the answer is read aloud the microphone keeps listening for 5 s; if
 // the person speaks, it is the next message, and so on, so a call can go on without touching the panel. Silence in
-// those 8 s, a click on the microphone or saying "parar" ends it. It never listens while the answer is being spoken,
+// those 5 s, a click on the microphone or saying "parar" ends it. It never listens while the answer is being spoken,
 // so it does not hear itself.
 const $ = (id) => document.getElementById(id);
 
@@ -17,7 +17,7 @@ const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecog
 export const SILENCE_MS = 5000;
 
 /** After an answer is read aloud, how long the microphone waits for a follow-up before turning off (0.10.5). */
-export const FOLLOW_UP_MS = 8000;
+export const FOLLOW_UP_MS = 5000;
 
 /** Two pieces of dictation joined with one space. Pure. */
 export function joined(a, b) {

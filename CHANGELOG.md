@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 0.10.6 (2026-12-29)
+
+- Voz: depois de ler a resposta, o microfone espera 5 segundos (antes, 8) pelo próximo pedido antes de desligar.
+
 ## 0.10.5 (2026-12-29)
 
 - Voz num botão só: o botão de ondas saiu. O microfone envia depois de 5 segundos de silêncio, lê a resposta e volta a

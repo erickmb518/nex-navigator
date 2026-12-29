@@ -64,7 +64,7 @@ test("ditado junta os trechos e só termina com 5 s de silêncio", async () => {
   assert.equal(joined("", "oi"), "oi");
 });
 
-test("depois da resposta o microfone espera 8 s pelo próximo pedido", async () => {
+test("depois da resposta o microfone espera 5 s pelo próximo pedido", async () => {
   const { FOLLOW_UP_MS } = await import("../../src/panel/voice.js");
-  assert.equal(FOLLOW_UP_MS, 8000);
+  assert.equal(FOLLOW_UP_MS, 5000);
 });

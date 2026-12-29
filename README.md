@@ -66,7 +66,7 @@ segundo plano), e mostra uma notificação com o resultado.
 - "Cadastre este lead do nexSpot neste portal": o assistente consulta os outros sistemas da nexNation da sua empresa
   (só leitura) e preenche no modo Agir, com a sua aprovação.
 - Microfone: fale em vez de escrever. Ele envia depois de 5 segundos de silêncio, e a resposta é lida em voz alta.
-  Depois de ler, ele ouve por mais 8 segundos: se você falar, é o próximo pedido, e a conversa segue sem tocar no
+  Depois de ler, ele ouve por mais 5 segundos: se você falar, é o próximo pedido, e a conversa segue sem tocar no
   painel. Silêncio, um clique no microfone ou "parar" encerram.
 - Tudo o que o assistente faz aparece em Habilidades → Execuções, no nexStudio, com o custo em tokens.
 
